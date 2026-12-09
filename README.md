@@ -56,7 +56,7 @@ Premier essai en IQ2_M, avec les réglages par défaut : 14 à 15 tokens/s.
 | Cache K et V                                             | Q8_0                                                     |
 | Flash Attention                                          | activé                                                   |
 | mmap                                                     | activé                                                   |
-| Number of Experts                                        | 0 (les 8 prévus par le modèle)                           |
+| Number of Experts                                        | 8 (valeur par défaut du modèle)                          |
 
 ### La méthode
 
