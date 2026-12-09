@@ -69,7 +69,7 @@ Après un message court, il reste environ 10 Go de RAM libre en IQ2_M, et enviro
 
 ![Gestionnaire des tâches et statistiques de LM Studio à la fin du Minecraft en Q4_K_M](assets/perf-minecraft-q4_k_m.png)
 
-Fin du Minecraft en Q4_K_M, le 9 décembre : 45 tokens/s sur la dernière réponse, VRAM à 11,5 sur 12 Go, RAM à 30,1 sur 31,8 Go, presque rien en mémoire partagée (0,3 Go), et 340 043 tokens de conversation pour un contexte de 65 536. La conversation a dépassé plus de 5 fois le contexte réglé, et le modèle a tenu jusqu'au bout, corrections comprises.
+Fin du Minecraft en Q4_K_M, le 9 décembre : 45 tokens/s sur la dernière réponse, VRAM à 11,5 sur 12 Go, RAM à 30,1 sur 31,8 Go, presque rien en mémoire partagée (0,3 Go), et 340 043 tokens de conversation pour un contexte de 65 536. La conversation a dépassé plus de 5 fois le contexte réglé, et le modèle a tenu jusqu'au bout, corrections comprises. Les 340k sont le total de la conversation, pas le contexte. Avec le réglage Truncate Middle de LM Studio, le modèle ne voyait qu'environ 64k tokens à la fois. Sur mes autres tests, je n'avais jamais dépassé 100 % du contexte sans plantage.
 
 ### Les démos
 
