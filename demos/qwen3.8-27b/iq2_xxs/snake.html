@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Snake Game</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #12121a;
+      color: #fff;
+      font-family: sans-serif;
+    }
+    h1 { margin: 8px 0; }
+    canvas {
+      border: 2px solid #333;
+      background: #0b0b12;
+      image-rendering: pixelated;
+    }
+    .info { font-size: 14px; color: #aaa; }
+  </style>
+</head>
+<body>
+  <h1>🐍 Snake Game</h1>
+  <canvas id="game" width="400" height="400"></canvas>
+  <div class="info">Score: <span id="score">0</span></div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+// --- Grille & constantes ---
+const CELL = 20;            // taille d'une case (px)
+const GRID = 20;            // 400 / 20 = 20x20 cases
+let snake, dir, food, score, running, lastTime;
+
+function randInt(max){ return Math.floor(Math.random()*max); }
+
+// --- Initialisation ---
+function init(){
+  snake = [{x:10, y:10}];
+  dir = {x:1, y:0};         // direction de départ : vers la droite
+  food = spawnFood();
+  score = 0;
+  running = true;
+  lastTime = performance.now();
+  updateScore();
+  requestAnimationFrame(loop);
+}
+
+function spawnFood(){
+  return { x: randInt(GRID), y: randInt(GRID) };
+}
+
+// --- Boucle de jeu (throttle ~10 cases/s) ---
+const STEP_MS = 100; // 1 tick toutes les 100ms
+let acc = 0;
+function loop(now){
+  if (!running) return;
+  const dt = now - lastTime;
+  lastTime = now;
+  acc += dt;
+  while (acc >= STEP_MS){
+    step();
+    acc -= STEP_MS;
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function step(){
+  const head = snake[0];
+  const nx = head.x + dir.x, ny = head.y + dir.y;
+
+  // Collision mur
+  if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID){ gameOver(); return; }
+  // Collision auto
+  for (const s of snake){
+    if (s.x === nx && s.y === ny){ gameOver(); return; }
+  }
+
+  const newHead = {x:nx, y:ny};
+  snake.unshift(newHead);
+
+  // Mange le food ?
+  if (newHead.x === food.x && newHead.y === food.y){
+    score += 10;
+    updateScore();
+    food = spawnFood();
+  } else {
+    snake.pop(); // on retire la queue (déplacement normal)
+  }
+}
+
+function gameOver(){
+  running = false;
+  draw();
+  ctx.fillStyle = 'rgba(255,0,0,.6)';
+  ctx.font = 'bold 30px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('GAME OVER', canvas.width/2, canvas.height/2);
+}
+
+// --- Rendu ---
+function draw(){
+  // fond
+  ctx.fillStyle = '#0b0b12';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // food (vert)
+  ctx.fillStyle = '#3ddc84';
+  ctx.fillRect(food.x*CELL + 2, food.y*CELL + 2, CELL-4, CELL-4);
+
+  // serpent : tête rouge, corps bleu
+  snake.forEach((seg, i)=>{
+    ctx.fillStyle = (i === 0) ? '#ff4d6d' : '#1e3a5f';
+    ctx.fillRect(seg.x*CELL + 2, seg.y*CELL + 2, CELL-4, CELL-4);
+  });
+}
+
+function updateScore(){
+  document.getElementById('score').textContent = score;
+}
+
+// --- Contrôles clavier (flèches) ---
+window.addEventListener('keydown', e=>{
+  if (!running) return;
+  const k = e.key;
+  // Empêche de faire demi-tour sur soi-même
+  switch(k){
+    case 'ArrowUp':     dir = {x:0, y:-1}; break;
+    case 'ArrowDown':   dir = {x:0, y:1};  break;
+    case 'ArrowLeft':   dir = {x:-1,y:0};  break;
+    case 'ArrowRight':  dir = {x:1, y:0};  break;
+  }
+});
+
+// --- Démarrage ---
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Démos de jeux générés par des LLM en local</title>
+        <meta
+            name="description"
+            content="Snake, tetris et mini Minecraft codés par Qwen 4 35B A3B, Gemma 4 et Qwen 3.8 sur une RTX 3080 Ti 12 Go : vitesses, tokens et démos jouables."
+        />
+        <link rel="canonical" href="https://yoannb.github.io/llm-local-demos/" />
+        <meta property="og:type" content="website" />
+        <meta property="og:locale" content="fr_FR" />
+        <meta property="og:url" content="https://yoannb.github.io/llm-local-demos/" />
+        <meta property="og:title" content="Des jeux codés par des LLM en local" />
+        <meta
+            property="og:description"
+            content="Snake, tetris et mini Minecraft codés par Qwen 4 35B A3B, Gemma 4 et Qwen 3.8 sur une RTX 3080 Ti 12 Go : vitesses, tokens et démos jouables."
+        />
+        <meta property="og:image" content="https://yoannb.github.io/llm-local-demos/assets/og.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Mini Minecraft généré par Qwen 4 35B A3B en local" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <style>
+            :root {
+                color-scheme: light dark;
+                --bg: #f6f7f9;
+                --card: #ffffff;
+                --text: #1d2330;
+                --muted: #5d6677;
+                --accent: #4f46e5;
+                --border: #dde1e8;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root {
+                    --bg: #12151c;
+                    --card: #1b1f29;
+                    --text: #e8ebf1;
+                    --muted: #9aa3b5;
+                    --accent: #8b85ff;
+                    --border: #2c3240;
+                }
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                font:
+                    16px/1.55 system-ui,
+                    sans-serif;
+                background: var(--bg);
+                color: var(--text);
+            }
+            main {
+                max-width: 960px;
+                margin: 0 auto;
+                padding: 32px 20px 48px;
+            }
+            h1 {
+                font-size: 1.8rem;
+                margin: 0 0 8px;
+            }
+            h2 {
+                margin: 36px 0 12px;
+                font-size: 1.25rem;
+            }
+            p {
+                color: var(--muted);
+                margin: 0 0 12px;
+            }
+            .table {
+                overflow-x: auto;
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                min-width: 560px;
+            }
+            th,
+            td {
+                padding: 10px 14px;
+                text-align: left;
+                border-bottom: 1px solid var(--border);
+            }
+            tr:last-child td {
+                border-bottom: 0;
+            }
+            th {
+                font-size: 0.85rem;
+                color: var(--muted);
+                font-weight: 600;
+            }
+            td.num {
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap;
+            }
+            a {
+                color: var(--accent);
+                font-weight: 600;
+            }
+            figure {
+                margin: 0;
+            }
+            img {
+                max-width: 100%;
+                height: auto;
+                border-radius: 12px;
+                border: 1px solid var(--border);
+            }
+            small {
+                white-space: nowrap;
+                color: var(--muted);
+                font-variant-numeric: tabular-nums;
+            }
+            .fail[data-key] {
+                cursor: default;
+            }
+            .info {
+                margin-left: 12px;
+                padding: 1px 8px;
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                background: transparent;
+                color: var(--muted);
+                font: inherit;
+                font-size: 0.8rem;
+                cursor: pointer;
+            }
+            .info:hover {
+                color: var(--accent);
+                border-color: var(--accent);
+            }
+            dialog {
+                width: min(720px, 92vw);
+                max-height: 85vh;
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                background: var(--card);
+                color: var(--text);
+                padding: 20px 22px;
+            }
+            dialog::backdrop {
+                background: rgba(0, 0, 0, 0.55);
+            }
+            dialog h3 {
+                margin: 0 0 6px;
+            }
+            dialog h4 {
+                margin: 18px 0 6px;
+                font-size: 0.95rem;
+            }
+            dialog pre {
+                white-space: pre-wrap;
+                background: var(--bg);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 10px 12px;
+                font-size: 0.85rem;
+                max-height: 220px;
+                overflow: auto;
+            }
+            dialog ol {
+                padding-left: 20px;
+            }
+            dialog li {
+                margin-bottom: 10px;
+                white-space: pre-line;
+            }
+            .result {
+                display: block;
+                color: var(--muted);
+                font-size: 0.9rem;
+            }
+            .actions {
+                display: flex;
+                gap: 8px;
+                justify-content: flex-end;
+                margin-top: 16px;
+            }
+            .actions button,
+            .copy {
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: var(--bg);
+                color: var(--text);
+                font: inherit;
+                font-size: 0.85rem;
+                padding: 5px 12px;
+                cursor: pointer;
+            }
+            .mobile-note {
+                display: none;
+                border: 1px solid var(--border);
+                border-left: 4px solid #e0a100;
+                border-radius: 8px;
+                background: var(--card);
+                padding: 10px 14px;
+                color: var(--text);
+            }
+            @media (pointer: coarse), (max-width: 700px) {
+                .mobile-note {
+                    display: block;
+                }
+            }
+            .notes {
+                color: var(--muted);
+                font-size: 0.9rem;
+                padding-left: 18px;
+                margin: 12px 0 0;
+            }
+            .notes li {
+                margin-bottom: 6px;
+            }
+            footer {
+                margin-top: 40px;
+                padding-top: 16px;
+                border-top: 1px solid var(--border);
+                color: var(--muted);
+                font-size: 0.9rem;
+            }
+            table.cfg {
+                min-width: 0;
+                font-size: 0.88rem;
+            }
+            table.cfg th,
+            table.cfg td {
+                padding: 5px 10px;
+            }
+            table.cfg th {
+                width: 45%;
+                font-size: 0.85rem;
+            }
+            .meta {
+                font-size: 0.9rem;
+            }
+            .timeline {
+                padding-left: 18px;
+                color: var(--muted);
+            }
+            .timeline li {
+                margin-bottom: 8px;
+            }
+            .timeline strong {
+                color: var(--text);
+            }
+            .na {
+                color: var(--muted);
+                font-style: italic;
+            }
+            tr.current td {
+                background: color-mix(in srgb, var(--accent) 14%, transparent);
+            }
+            tr.current td:nth-child(2) {
+                font-weight: 600;
+            }
+            html {
+                scroll-behavior: smooth;
+            }
+            h2[id],
+            section[id] {
+                scroll-margin-top: 110px;
+            }
+            .hero {
+                display: flex;
+                gap: 20px;
+                align-items: center;
+                flex-wrap: wrap;
+                margin-bottom: 8px;
+            }
+            .hero-art {
+                width: min(100%, 360px);
+                height: auto;
+                flex: 0 0 auto;
+            }
+            .hero > div {
+                flex: 1 1 260px;
+            }
+            .toc {
+                position: sticky;
+                top: 0;
+                z-index: 20;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                padding: 10px 0;
+                margin: 8px 0 16px;
+                background: var(--bg);
+                border-bottom: 1px solid var(--border);
+            }
+            .toc a {
+                white-space: nowrap;
+                font-size: 0.85rem;
+                font-weight: 600;
+                text-decoration: none;
+                padding: 4px 10px;
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                color: var(--text);
+                background: var(--card);
+            }
+            .toc a:hover {
+                border-color: var(--accent);
+                color: var(--accent);
+            }
+            .brief {
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-left: 4px solid var(--accent);
+                border-radius: 10px;
+                padding: 4px 18px 10px;
+            }
+            .brief h2 {
+                margin-top: 12px;
+            }
+            .brief li {
+                margin-bottom: 6px;
+            }
+            details.more > summary {
+                cursor: pointer;
+                color: var(--accent);
+                font-weight: 600;
+                margin-bottom: 8px;
+            }
+            a.zoom:not(.large) {
+                display: block;
+                text-align: center;
+            }
+            figure:has(a.zoom:not(.large)) figcaption {
+                text-align: center;
+            }
+            a.zoom img {
+                max-width: min(100%, 460px);
+                cursor: zoom-in;
+            }
+            a.zoom.large img {
+                max-width: 100%;
+            }
+            @media (max-width: 600px) {
+                .toc {
+                    position: static;
+                }
+                h2[id],
+                section[id] {
+                    scroll-margin-top: 12px;
+                }
+            }
+            .fail {
+                color: #d14343;
+                font-weight: 600;
+            }
+            figcaption {
+                color: var(--muted);
+                font-size: 0.9rem;
+                margin-top: 6px;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <header class="hero">
+                <svg
+                    class="hero-art"
+                    viewBox="0 0 560 190"
+                    role="img"
+                    aria-label="Une carte graphique RTX 3080 Ti 12 Go et deux barrettes de RAM"
+                >
+                    <defs>
+                        <g id="fan">
+                            <circle r="34" fill="#1b1e25" stroke="#3a404c" stroke-width="3" />
+                            <g fill="#4a5160">
+                                <path d="M0-6 C14-30 30-20 26-6 C16-8 8-6 0-6Z" />
+                                <path d="M0-6 C14-30 30-20 26-6 C16-8 8-6 0-6Z" transform="rotate(72)" />
+                                <path d="M0-6 C14-30 30-20 26-6 C16-8 8-6 0-6Z" transform="rotate(144)" />
+                                <path d="M0-6 C14-30 30-20 26-6 C16-8 8-6 0-6Z" transform="rotate(216)" />
+                                <path d="M0-6 C14-30 30-20 26-6 C16-8 8-6 0-6Z" transform="rotate(288)" />
+                            </g>
+                            <circle r="9" fill="#2a2f39" stroke="#5b6372" stroke-width="2" />
+                        </g>
+                        <g id="stick">
+                            <rect width="34" height="150" rx="4" fill="#1f6b45" stroke="#2f8c5c" stroke-width="2" />
+                            <rect x="5" y="14" width="24" height="18" rx="2" fill="#15181e" />
+                            <rect x="5" y="40" width="24" height="18" rx="2" fill="#15181e" />
+                            <rect x="5" y="66" width="24" height="18" rx="2" fill="#15181e" />
+                            <rect x="5" y="92" width="24" height="18" rx="2" fill="#15181e" />
+                            <g fill="#d6a83a">
+                                <rect x="4" y="138" width="3" height="10" />
+                                <rect x="10" y="138" width="3" height="10" />
+                                <rect x="16" y="138" width="3" height="10" />
+                                <rect x="22" y="138" width="3" height="10" />
+                                <rect x="28" y="138" width="3" height="10" />
+                            </g>
+                        </g>
+                    </defs>
+                    <rect
+                        x="8"
+                        y="22"
+                        width="370"
+                        height="128"
+                        rx="14"
+                        fill="#2a2f39"
+                        stroke="#596171"
+                        stroke-width="2"
+                    />
+                    <rect x="8" y="22" width="370" height="16" rx="8" fill="#3a404c" />
+                    <use href="#fan" x="78" y="90" />
+                    <use href="#fan" x="193" y="90" />
+                    <use href="#fan" x="308" y="90" />
+                    <g fill="#d6a83a"><rect x="60" y="150" width="200" height="10" rx="2" /></g>
+                    <rect x="276" y="150" width="60" height="10" rx="2" fill="#d6a83a" />
+                    <text
+                        x="20"
+                        y="34"
+                        font-size="11"
+                        font-weight="700"
+                        fill="#cfd5df"
+                        font-family="system-ui,sans-serif"
+                    >
+                        RTX 3080 Ti · 12 Go de VRAM
+                    </text>
+                    <use href="#stick" x="420" y="22" />
+                    <use href="#stick" x="470" y="22" />
+                    <text
+                        x="455"
+                        y="186"
+                        font-size="12"
+                        font-weight="700"
+                        text-anchor="middle"
+                        fill="var(--muted)"
+                        font-family="system-ui,sans-serif"
+                    >
+                        32 Go de RAM
+                    </text>
+                    <text
+                        x="193"
+                        y="186"
+                        font-size="12"
+                        font-weight="700"
+                        text-anchor="middle"
+                        fill="var(--muted)"
+                        font-family="system-ui,sans-serif"
+                    >
+                        PC de jeu, Qwen 4 en local
+                    </text>
+                </svg>
+                <div>
+                    <h1>Des jeux codés par des LLM en local</h1>
+                    <p class="meta">
+                        Mis à jour le 9 décembre 2026. Modèle en cours de test : Qwen 4 35B A3B, sorti le 4 décembre
+                        2026.
+                    </p>
+                    <p class="meta" id="lecture"></p>
+                </div>
+            </header>
+
+            <nav class="toc" aria-label="Sommaire">
+                <a href="#en-bref">En bref</a><a href="#qwen4">Qwen 4</a><a href="#reglages">Réglages</a
+                ><a href="#tableau">Tous les modèles</a><a href="#minecraft">Les 2 Minecraft</a
+                ><a href="#pelican">Pélican</a><a href="#chemin">Le chemin</a>
+            </nav>
+            <section id="en-bref" class="brief">
+                <h2>En bref</h2>
+                <ul>
+                    <li>
+                        Qwen 4 35B A3B réussit le snake, le tetris et le mini Minecraft, sur une carte de 12 Go de VRAM.
+                    </li>
+                    <li>60 à 70 tokens/s en 2 bits (IQ2_M), 40 à 50 en Q4_K_M, après réglage de LM Studio.</li>
+                    <li>
+                        Sur le Minecraft, la conversation a dépassé 5 fois le contexte réglé, et le modèle a tenu
+                        jusqu'au bout.
+                    </li>
+                    <li>
+                        Tous les jeux sont jouables ici, avec le prompt, mes corrections, les tokens et les réglages
+                        (bouton « i »).
+                    </li>
+                </ul>
+            </section>
+            <p class="mobile-note">
+                Ces jeux ont été demandés et testés sur ordinateur, avec un clavier et une souris. Sur mobile, ils
+                risquent de ne pas être jouables.
+            </p>
+            <p>
+                Snake, tetris et mini Minecraft écrits par des modèles qui tournent sur un PC de jeu : RTX 3080 Ti 12 Go
+                de VRAM, 32 Go de RAM, LM Studio 0.4.30. Les modèles codent et testent avec l'outil js-code-sandbox
+                fourni avec LM Studio. Les fichiers sont publiés tels que les modèles les ont produits.
+            </p>
+
+            <h2 id="qwen4">Qwen 4 35B A3B</h2>
+            <p>Vitesse médiane sur la conversation, et pointe.</p>
+            <div class="table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Jeu</th>
+                            <th>Quantification</th>
+                            <th>Vitesse</th>
+                            <th>Démo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Snake</td>
+                            <td>IQ2_M (28 Go)</td>
+                            <td class="num">36 / 53 tokens/s</td>
+                            <td>
+                                <a href="demos/qwen4-35b-a3b/iq2_m/snake.html" target="_blank" rel="noopener">Jouer</a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Tetris</td>
+                            <td>IQ2_M (28 Go)</td>
+                            <td class="num">63 / 79 tokens/s</td>
+                            <td>
+                                <a href="demos/qwen4-35b-a3b/iq2_m/tetris.html" target="_blank" rel="noopener">Jouer</a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Mini Minecraft</td>
+                            <td>IQ2_M (28 Go)</td>
+                            <td class="num">61 / 73 tokens/s</td>
+                            <td>
+                                <a href="demos/qwen4-35b-a3b/iq2_m/minecraft.html" target="_blank" rel="noopener"
+                                    >Jouer</a
+                                >
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Snake</td>
+                            <td>Q4_K_M (37 Go)</td>
+                            <td class="num">35 / 39 tokens/s</td>
+                            <td>
+                                <a href="demos/qwen4-35b-a3b/q4_k_m/snake.html" target="_blank" rel="noopener">Jouer</a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Tetris</td>
+                            <td>Q4_K_M (37 Go)</td>
+                            <td class="num">34 / 39 tokens/s</td>
+                            <td>
+                                <a href="demos/qwen4-35b-a3b/q4_k_m/tetris.html" target="_blank" rel="noopener"
+                                    >Jouer</a
+                                >
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Mini Minecraft</td>
+                            <td>Q4_K_M (37 Go)</td>
+                            <td class="num">42 / 57 tokens/s</td>
+                            <td>
+                                <a href="demos/qwen4-35b-a3b/q4_k_m/minecraft.html" target="_blank" rel="noopener"
+                                    >Jouer</a
+                                >
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p style="margin-top: 10px">
+                Les snake et tetris en Q4_K_M, et le snake en IQ2_M, ont été faits avant les réglages finaux.
+            </p>
+
+            <figure style="margin-top: 20px">
+                <a href="assets/minecraft-q4_k_m.png" target="_blank" rel="noopener" class="zoom"
+                    ><img src="assets/minecraft-q4_k_m.png" alt="Mini Minecraft généré par Qwen 4 35B A3B en Q4_K_M"
+                /></a>
+                <figcaption>Le mini Minecraft en Q4_K_M.</figcaption>
+            </figure>
+
+            <h2 id="reglages">Mes réglages finaux pour Qwen 4 35B A3B</h2>
+            <p>
+                Onglet Load de LM Studio 0.4.30, pour 12 Go de VRAM et 32 Go de RAM. Les mêmes en IQ2_M et en Q4_K_M ;
+                en Q4_K_M, il reste environ 4 Go de RAM libre, contre 10 en IQ2_M.
+            </p>
+            <div class="table">
+                <table class="cfg">
+                    <tbody>
+                        <tr>
+                            <th>GPU Offload</th>
+                            <td>41 sur 41 couches, réglé à la main (LM Studio surestime la mémoire nécessaire)</td>
+                        </tr>
+                        <tr>
+                            <th>Number of layers for which to force MoE weights onto CPU</th>
+                            <td>34</td>
+                        </tr>
+                        <tr>
+                            <th>MoE Expert Cache</th>
+                            <td>
+                                3072 Mo (en dessous de 1024 Mo, la vitesse s'effondre ; à 4096 Mo, la RAM commence à
+                                saturer en Q4_K_M)
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Speculative Decoding (MTP)</th>
+                            <td>1 token d'avance (à 2, c'est plus lent)</td>
+                        </tr>
+                        <tr>
+                            <th>Context Length</th>
+                            <td>65 536</td>
+                        </tr>
+                        <tr>
+                            <th>Evaluation Batch Size / Physical Batch Size</th>
+                            <td>2048 / 1024</td>
+                        </tr>
+                        <tr>
+                            <th>K Cache et V Cache</th>
+                            <td>Q8_0</td>
+                        </tr>
+                        <tr>
+                            <th>Flash Attention</th>
+                            <td>activé</td>
+                        </tr>
+                        <tr>
+                            <th>CPU Thread Pool Size</th>
+                            <td>8</td>
+                        </tr>
+                        <tr>
+                            <th>Number of Experts</th>
+                            <td>0 (les 8 prévus par le modèle)</td>
+                        </tr>
+                        <tr>
+                            <th>mmap</th>
+                            <td>activé</td>
+                        </tr>
+                        <tr>
+                            <th>Keep Model in Memory</th>
+                            <td>désactivé</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p style="margin-top: 10px">
+                La méthode : fixer à 30 les couches « MoE sur CPU » et mettre le cache MoE à 1024 Mo, puis baisser le
+                nombre de couches jusqu'à ce que la VRAM soit proche de sa limite sans que rien ne passe en mémoire
+                partagée (environ 11,3 Go sur 12 dans le Gestionnaire des tâches). Ensuite, augmenter ce nombre de 2 ou
+                4 couches et doubler le cache MoE : la mémoire utilisée reste à peu près la même, et un gros cache
+                compte plus pour la vitesse que les couches (c'est mon avis). Après des tests de vitesse à chaque
+                niveau, j'ai gardé 34 couches et 3072 Mo.
+            </p>
+
+            <figure style="margin-top: 16px">
+                <a href="assets/perf-minecraft-q4_k_m.png" target="_blank" rel="noopener" class="zoom large"
+                    ><img
+                        src="assets/perf-minecraft-q4_k_m.png"
+                        alt="Gestionnaire des tâches et statistiques de LM Studio à la fin du Minecraft en Q4_K_M"
+                /></a>
+                <figcaption>
+                    Fin du Minecraft en Q4_K_M, le 9 décembre : 45 tokens/s sur la dernière réponse, VRAM à 11,5 sur 12
+                    Go, RAM à 30,1 sur 31,8 Go, presque rien en mémoire partagée (0,3 Go), et 340 043 tokens de
+                    conversation pour un contexte de 65 536. La conversation a dépassé plus de 5 fois le contexte réglé,
+                    et le modèle a tenu jusqu'au bout, corrections comprises.
+                </figcaption>
+            </figure>
+
+            <h2 id="tableau">Tous les modèles</h2>
+            <p>
+                Dans l'ordre des tests. « Premier test » : ce que j'ai fait avec le modèle avant ou à côté des jeux.
+                Sous chaque jeu : le nombre de tokens écrits par le modèle, corrections comprises, et la date. Le bouton
+                « i » montre le prompt de départ (à copier), mes interventions et les réglages. Une case « Échec » veut
+                dire que le modèle n'a pas réussi à produire un jeu qui fonctionne, ou n'a pas pu le finir.
+            </p>
+            <div class="table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Modèle</th>
+                            <th>Vitesse observée</th>
+                            <th>Premier test</th>
+                            <th>Snake</th>
+                            <th>Tetris</th>
+                            <th>Mini Minecraft</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="num">mai 2026</td>
+                            <td>Qwen 3.5 9B</td>
+                            <td class="num">environ 90 tokens/s</td>
+                            <td>discussion</td>
+                            <td><span class="na">non testé</span></td>
+                            <td><span class="na">non testé</span></td>
+                            <td><span class="na">non testé</span></td>
+                        </tr>
+                        <tr>
+                            <td class="num">mai 2026</td>
+                            <td>Qwen 3.6 27B</td>
+                            <td class="num">environ 4 tokens/s</td>
+                            <td>discussion</td>
+                            <td><span class="na">non testé</span></td>
+                            <td><span class="na">non testé</span></td>
+                            <td><span class="na">non testé</span></td>
+                        </tr>
+                        <tr>
+                            <td class="num">mai 2026<br />juin 2026</td>
+                            <td>Gemma 4 E4B</td>
+                            <td class="num">107 à 129 tokens/s</td>
+                            <td>discussion, vitesse, premiers essais avec OpenCode</td>
+                            <td><span class="na">non testé</span></td>
+                            <td><span class="na">non testé</span></td>
+                            <td><span class="na">non testé</span></td>
+                        </tr>
+                        <tr>
+                            <td class="num">juin 2026</td>
+                            <td>Gemma 4 12B</td>
+                            <td class="num">environ 59 tokens/s</td>
+                            <td>discussion</td>
+                            <td><span class="na">non testé</span></td>
+                            <td><span class="na">non testé</span></td>
+                            <td><span class="na">non testé</span></td>
+                        </tr>
+                        <tr>
+                            <td class="num">août 2026</td>
+                            <td>Bonsai 27B</td>
+                            <td class="num">28 à 71 tokens/s</td>
+                            <td>classe TypeScript, puis classe JavaScript avec ses tests</td>
+                            <td><span class="na">non testé</span></td>
+                            <td><span class="na">non testé</span></td>
+                            <td><span class="na">non testé</span></td>
+                        </tr>
+                        <tr>
+                            <td class="num">août 2026<br />sept. 2026</td>
+                            <td>Gemma 4 12B QAT, prompt standard</td>
+                            <td class="num">68 à 75 tokens/s</td>
+                            <td>classe JavaScript avec ses tests</td>
+                            <td>
+                                <span class="fail" data-key="gemma4-12b-qat/sans-role/snake" data-label="Snake"
+                                    >Échec</span
+                                ><br /><small>37 800 tokens</small>
+                            </td>
+                            <td><span class="na">non testé</span></td>
+                            <td>
+                                <a href="demos/gemma4-12b-qat/minecraft.html" target="_blank" rel="noopener"
+                                    >Minecraft</a
+                                ><br /><small>4 700 tokens</small>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="num">août 2026</td>
+                            <td>Gemma 4 12B QAT, avec un rôle d'agent</td>
+                            <td class="num">68 à 75 tokens/s</td>
+                            <td><span class="na">non testé</span></td>
+                            <td>
+                                <a href="demos/gemma4-12b-qat/snake.html" target="_blank" rel="noopener">Snake</a
+                                ><br /><small>4 200 tokens</small>
+                            </td>
+                            <td>
+                                <a href="demos/gemma4-12b-qat/tetris.html" target="_blank" rel="noopener">Tetris</a
+                                ><br /><small>22 100 tokens</small>
+                            </td>
+                            <td>
+                                <span class="fail" data-key="gemma4-12b-qat/avec-role/minecraft" data-label="Minecraft"
+                                    >Échec</span
+                                ><br /><small>83 800 tokens</small>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="num">août 2026</td>
+                            <td>Qwen 3.8 27B (paquet officiel)</td>
+                            <td class="num">5 à 7 tokens/s</td>
+                            <td>discussion</td>
+                            <td>
+                                <a href="demos/qwen3.8-27b/officiel/snake.html" target="_blank" rel="noopener">Snake</a
+                                ><br /><small>9 600 tokens</small>
+                            </td>
+                            <td>
+                                <a href="demos/qwen3.8-27b/officiel/tetris.html" target="_blank" rel="noopener"
+                                    >Tetris</a
+                                ><br /><small>n/a · déduit</small>
+                            </td>
+                            <td>
+                                <a href="demos/qwen3.8-27b/officiel/minecraft.html" target="_blank" rel="noopener"
+                                    >Minecraft</a
+                                ><br /><small>14 400 tokens · bugué</small>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="num">août 2026<br />sept. 2026</td>
+                            <td>Qwen 3.8 27B IQ2_XXS</td>
+                            <td class="num">19 à 42 tokens/s</td>
+                            <td><span class="na">non testé</span></td>
+                            <td>
+                                <a href="demos/qwen3.8-27b/iq2_xxs/snake.html" target="_blank" rel="noopener">Snake</a
+                                ><br /><small>2 800 tokens</small>
+                            </td>
+                            <td>
+                                <span class="fail" data-key="qwen3.8-27b/iq2_xxs/tetris" data-label="Tetris">Échec</span
+                                ><br /><small>62 400 tokens</small>
+                            </td>
+                            <td>
+                                <a href="demos/qwen3.8-27b/iq2_xxs/minecraft.html" target="_blank" rel="noopener"
+                                    >Minecraft</a
+                                ><br /><small>n/a · déduit</small>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="num">sept. 2026</td>
+                            <td>Gemma 4 E4B en version JEV (jevify-gemma4-e4b, Q8_0)</td>
+                            <td class="num">90 à 104 tokens/s</td>
+                            <td>analyse de textes et d'images</td>
+                            <td><span class="na">non testé</span></td>
+                            <td><span class="na">non testé</span></td>
+                            <td><span class="na">non testé</span></td>
+                        </tr>
+                        <tr class="current">
+                            <td class="num">déc. 2026</td>
+                            <td>Qwen 4 35B A3B IQ2_M (28 Go)</td>
+                            <td class="num">environ 62 tokens/s</td>
+                            <td>vitesse</td>
+                            <td>
+                                <a href="demos/qwen4-35b-a3b/iq2_m/snake.html" target="_blank" rel="noopener">Snake</a
+                                ><br /><small>9 600 tokens</small>
+                            </td>
+                            <td>
+                                <a href="demos/qwen4-35b-a3b/iq2_m/tetris.html" target="_blank" rel="noopener">Tetris</a
+                                ><br /><small>44 300 tokens</small>
+                            </td>
+                            <td>
+                                <a href="demos/qwen4-35b-a3b/iq2_m/minecraft.html" target="_blank" rel="noopener"
+                                    >Minecraft</a
+                                ><br /><small>49 100 tokens</small>
+                            </td>
+                        </tr>
+                        <tr class="current">
+                            <td class="num">déc. 2026</td>
+                            <td>Qwen 4 35B A3B Q4_K_M (37 Go)</td>
+                            <td class="num">environ 42 tokens/s</td>
+                            <td>vitesse, un pélican à vélo en SVG</td>
+                            <td>
+                                <a href="demos/qwen4-35b-a3b/q4_k_m/snake.html" target="_blank" rel="noopener">Snake</a
+                                ><br /><small>13 100 tokens</small>
+                            </td>
+                            <td>
+                                <a href="demos/qwen4-35b-a3b/q4_k_m/tetris.html" target="_blank" rel="noopener"
+                                    >Tetris</a
+                                ><br /><small>54 600 tokens</small>
+                            </td>
+                            <td>
+                                <a href="demos/qwen4-35b-a3b/q4_k_m/minecraft.html" target="_blank" rel="noopener"
+                                    >Minecraft</a
+                                ><br /><small>198 500 tokens</small>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <details class="more">
+                <summary>Notes sur le tableau</summary>
+                <ul class="notes">
+                    <li>
+                        <strong>Vitesse observée</strong> : pour Qwen 4, la médiane sur de longues sessions avec les
+                        réglages finaux ; pour les autres, la plage relevée sur mes tests d'août et septembre, avec une
+                        version plus ancienne de LM Studio. Ce ne sont pas des mesures faites dans les mêmes conditions.
+                    </li>
+                    <li>
+                        <strong>Le cheminement avec Gemma 4</strong> : (1) snake avec le prompt standard, trois essais
+                        ratés, qui ne donnent pas envie de passer au tetris ; (2) je demande à Gemma d'écrire lui-même
+                        un rôle d'agent, en anglais, que j'ajoute en tête du prompt : le snake passe ; (3) avec ce rôle,
+                        le tetris passe aussi, mais le Minecraft échoue, deux fois ; (4) le 8 septembre, je reteste le
+                        Minecraft sans le rôle : il tourne, mais il est très vide.
+                    </li>
+                    <li>
+                        <strong>« déduit »</strong> : la conversation n'a pas été exportée ; le modèle est déduit des
+                        dates et des autres conversations du même jour (détails dans le « i »).
+                    </li>
+                </ul>
+            </details>
+
+            <h2 id="minecraft">Les deux Minecraft de Qwen 4, vus par Claude Opus 5.5</h2>
+            <details class="more">
+                <summary>Lire la comparaison</summary>
+                <p>J'ai demandé à Claude Opus 5.5 de lire et comparer le code des deux versions. Son avis :</p>
+                <ul class="timeline">
+                    <li>
+                        <strong>IQ2_M (2 bits), du premier coup, 49 100 tokens : le moteur le mieux conçu.</strong>
+                        Monde découpé en chunks de 16 x 16 avec seulement les faces visibles dessinées, textures dans un
+                        atlas généré par le code, ombrage par face, trois outils (pioche, hache, pelle) qui accélèrent
+                        chacun certains blocs, bloc visé encadré qui se fissure pendant le minage, nuages qui dérivent.
+                        Il manque le craft : les outils sont donnés d'office.
+                    </li>
+                    <li>
+                        <strong>Q4_K_M, après 3 corrections, 198 500 tokens : le plus de jeu.</strong> Un début de craft
+                        (bois, planches avec C, pioche avec 3 planches et 2 bois), la pierre qui exige une pioche, des
+                        feuilles qui donnent parfois du bois, la course avec Maj, des messages à l'écran, la lumière du
+                        soleil. En revanche, tous les blocs sont dessinés, même cachés, et chaque bloc cassé reconstruit
+                        tous les blocs du même type : ça passe sur un monde de 64 x 64, mais c'est moins bien conçu.
+                    </li>
+                </ul>
+                <p>
+                    Mon avis : la version 2 bits est sympa, mais la Q4 a un début de craft. Un essai chacun ne suffit
+                    pas pour dire qu'une quantification code mieux que l'autre.
+                </p>
+            </details>
+
+            <h2 id="pelican">Bonus : le pélican à vélo</h2>
+            <p>
+                Le test « Generate an SVG of a pelican riding a bicycle », découvert récemment, fait avec Qwen 4 35B A3B
+                en Q4_K_M le 7 décembre 2026 : 2 879 tokens, à 14 tokens/s, avant mes réglages finaux. Les réglages
+                changent la vitesse, pas le résultat.
+            </p>
+            <figure>
+                <a href="assets/pelican-q4_k_m.svg" target="_blank" rel="noopener" class="zoom"
+                    ><img
+                        src="assets/pelican-q4_k_m.svg"
+                        alt="Pélican à vélo dessiné en SVG par Qwen 4 35B A3B"
+                        width="800"
+                        height="600"
+                /></a>
+                <figcaption>Le SVG tel que le modèle l'a écrit, sans retouche.</figcaption>
+            </figure>
+
+            <h2 id="chemin">Le chemin jusqu'ici</h2>
+            <details class="more">
+                <summary>Lire le chemin, de mai à décembre</summary>
+                <p>
+                    Pourquoi ces trois jeux : si un modèle local ne sait déjà pas faire une page HTML dans un simple
+                    chat, il n'a aucune chance de faire mieux en agent, dans OpenCode, avec un vrai projet. Ces tests
+                    m'évitent de perdre du temps en agentique pour rien.
+                </p>
+                <ul class="timeline">
+                    <li>
+                        <strong>Mai à août 2026, la prise en main</strong> : Qwen 3.5 9B, Qwen 3.6 27B, Gemma 4 E4B et
+                        12B, Bonsai 27B. Des tests de vitesse (<a
+                            href="https://www.linkedin.com/feed/update/urn:li:activity:7466170246505287681/"
+                            target="_blank"
+                            rel="noopener"
+                            >mon post de mai sur les IA en local</a
+                        >), puis, fin août, une classe JavaScript à coder avec ses tests : trop simple pour départager,
+                        chaque modèle fait un peu ce qu'il veut, sans rien tester pour valider.
+                    </li>
+                    <li>
+                        <strong>Fin août 2026, Gemma 4 12B</strong> : rapide et agréable, mais pas assez puissant. Sans
+                        rôle d'agent, il rate le snake ; avec le rôle qu'il a lui-même écrit, il réussit le snake et le
+                        tetris mais rate le Minecraft ; sans le rôle, il finit par sortir un petit Minecraft très vide.
+                    </li>
+                    <li>
+                        <strong>Fin août et septembre 2026, Qwen 3.8 27B</strong> : j'ai suivi sa sortie, mais je n'ai
+                        pas réussi à le faire tourner correctement sur ma config. La version officielle plafonnait à 5 à
+                        7 tokens/s, et la version 2 bits ratait le tetris.
+                    </li>
+                    <li>
+                        <strong>Septembre 2026, Gemma 4 E4B en version JEV</strong> : jevify-gemma4-e4b en Q8_0, environ
+                        100 tokens/s, pour de l'analyse de textes et d'images, sans test de jeu (<a
+                            href="https://www.linkedin.com/feed/update/urn:li:activity:7508135151663587330/"
+                            target="_blank"
+                            rel="noopener"
+                            >mon post du 22 septembre</a
+                        >).
+                    </li>
+                    <li>
+                        <strong>Décembre 2026, Qwen 4 35B A3B</strong> (sorti le 4 décembre) : il réussit les trois
+                        jeux, à 40 à 70 tokens/s selon la quantification.
+                    </li>
+                </ul>
+            </details>
+
+            <h2 id="a-savoir">À savoir</h2>
+            <p>
+                Ce sont des mesures personnelles sur une seule machine, pas un benchmark. Les mini Minecraft chargent
+                three.js depuis un CDN. Les jeux ont été demandés et testés sur ordinateur, avec un clavier et une
+                souris : sur mobile, ils risquent de ne pas être jouables.
+            </p>
+
+            <footer>
+                Tests et page : Yoann Barbier ·
+                <a href="https://ezjsdev.netlify.app" target="_blank" rel="noopener">ezjsdev</a>
+            </footer>
+
+            <dialog id="details">
+                <h3 id="d-title"></h3>
+                <p id="d-summary"></p>
+                <div id="d-prompt-block">
+                    <h4>Prompt de départ</h4>
+                    <pre id="d-prompt"></pre>
+                    <button class="copy" id="d-copy" type="button">Copier le prompt</button>
+                </div>
+                <div id="d-int-block">
+                    <h4 id="d-int-title">Mes interventions, telles qu'écrites</h4>
+                    <ol id="d-int"></ol>
+                </div>
+                <div>
+                    <h4>Réglages de chargement (LM Studio)</h4>
+                    <table class="cfg">
+                        <tbody id="d-cfg"></tbody>
+                    </table>
+                </div>
+                <div class="actions"><button type="button" id="d-close">Fermer</button></div>
+            </dialog>
+        </main>
+        <script type="application/json" id="demos-data">
+            {
+                "qwen4-35b-a3b/iq2_m/snake": {
+                    "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un snake game en html et javascript ? tu dois tester de ton côté avant de me donner le code final",
+                    "interventions": [],
+                    "resume": "Du premier coup.",
+                    "reglages": [
+                        ["Modèle chargé", "Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf"],
+                        ["Contexte", "65 536 tokens"],
+                        ["Couches sur le GPU", "41 sur 41"],
+                        ["Couches MoE forcées sur le CPU", "30 sur 41"],
+                        ["Cache d'experts MoE", "2048 Mo"],
+                        ["Speculative decoding (MTP)", "1 token d'avance"],
+                        ["Cache K et V", "Q8_0"],
+                        ["Flash Attention", "activé"],
+                        ["Physical Batch Size", "1024"],
+                        ["Threads CPU", "8"]
+                    ],
+                    "date": "8 décembre 2026"
+                },
+                "qwen4-35b-a3b/iq2_m/tetris": {
+                    "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un tetris game en html et javascript ? avec les pièces par défaut, bestscore, pièce suivante, combo (x2; x3 ou x4 tetris), bouton démarrer, bouton restart lorsqu'on perdu, clavier azerty avec flêches",
+                    "interventions": [
+                        {
+                            "demande": "oula tu as testé la rotation des pièces ? par ce qu'on en perd un bout sur presque toutes",
+                            "resultat": "corrigé : la rotation garde les pièces entières (testé)"
+                        }
+                    ],
+                    "resume": "1 correction, réussie.",
+                    "reglages": [
+                        ["Modèle chargé", "Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf"],
+                        ["Contexte", "65 536 tokens"],
+                        ["Couches sur le GPU", "41 sur 41"],
+                        ["Couches MoE forcées sur le CPU", "34 sur 41"],
+                        ["Cache d'experts MoE", "3072 Mo"],
+                        ["Speculative decoding (MTP)", "1 token d'avance"],
+                        ["Cache K et V", "Q8_0"],
+                        ["Flash Attention", "activé"],
+                        ["Physical Batch Size", "1024"],
+                        ["Threads CPU", "8"]
+                    ],
+                    "date": "9 décembre 2026"
+                },
+                "qwen4-35b-a3b/iq2_m/minecraft": {
+                    "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un minecraft game en html et javascript ? tu dois tester de ton côté avant de me donner le code final\nrequis : les fonctionnalités minimales qui permettent de jouer à minecraft dans un monde avec des arbres, de la pelouse, des rochers, un ciel avec un soleil, le personnage doit avoir la possibilité d'utiliser des outils -> tu connais minecraft, il faut ce qui fait minecraft !",
+                    "interventions": [],
+                    "resume": "Sans intervention, mais le contexte (64k) a été rempli avant la fin de la conversation.",
+                    "reglages": [
+                        ["Modèle chargé", "Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf"],
+                        ["Contexte", "65 536 tokens"],
+                        ["Couches sur le GPU", "41 sur 41"],
+                        ["Couches MoE forcées sur le CPU", "34 sur 41"],
+                        ["Cache d'experts MoE", "3072 Mo"],
+                        ["Speculative decoding (MTP)", "1 token d'avance"],
+                        ["Cache K et V", "Q8_0"],
+                        ["Flash Attention", "activé"],
+                        ["Physical Batch Size", "1024"],
+                        ["Threads CPU", "8"]
+                    ],
+                    "date": "9 décembre 2026"
+                },
+                "qwen4-35b-a3b/q4_k_m/snake": {
+                    "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un snake game en html et javascript ? tu dois tester de ton côté avant de me donner le code final",
+                    "interventions": [],
+                    "resume": "Du premier coup.",
+                    "reglages": [
+                        ["Modèle chargé", "paquet officiel qwen/qwen4-35b-a3b (Q4_K_M)"],
+                        ["Contexte", "65 536 tokens"],
+                        ["Couches sur le GPU", "41 sur 41"],
+                        ["Couches MoE forcées sur le CPU", "30 sur 41"],
+                        ["Cache d'experts MoE", "1024 Mo"],
+                        ["Speculative decoding (MTP)", "1 token d'avance"],
+                        ["Cache K et V", "Q8_0"],
+                        ["Flash Attention", "activé"],
+                        ["Physical Batch Size", "1024"],
+                        ["Threads CPU", "8"]
+                    ],
+                    "date": "8 décembre 2026"
+                },
+                "qwen4-35b-a3b/q4_k_m/tetris": {
+                    "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un tetris game en html et javascript ? avec les pièces par défaut, bestscore, pièce suivante, combo (x2; x3 ou x4 tetris), bouton démarrer, bouton restart lorsqu'on perdu, clavier azerty avec flêches",
+                    "interventions": [],
+                    "resume": "Du premier coup.",
+                    "reglages": [
+                        ["Modèle chargé", "paquet officiel qwen/qwen4-35b-a3b (Q4_K_M)"],
+                        ["Contexte", "65 536 tokens"],
+                        ["Couches sur le GPU", "41 sur 41"],
+                        ["Couches MoE forcées sur le CPU", "30 sur 41"],
+                        ["Cache d'experts MoE", "1024 Mo"],
+                        ["Speculative decoding (MTP)", "1 token d'avance"],
+                        ["Cache K et V", "Q8_0"],
+                        ["Flash Attention", "activé"],
+                        ["Physical Batch Size", "1024"],
+                        ["Threads CPU", "8"]
+                    ],
+                    "date": "8 décembre 2026"
+                },
+                "qwen4-35b-a3b/q4_k_m/minecraft": {
+                    "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un minecraft game en html et javascript ? tu dois tester de ton côté avant de me donner le code final\nrequis : les fonctionnalités minimales qui permettent de jouer à minecraft dans un monde avec des arbres, de la pelouse, des rochers, un ciel avec un soleil, le personnage doit avoir la possibilité d'utiliser des outils -> tu connais minecraft, il faut ce qui fait minecraft !",
+                    "interventions": [
+                        {
+                            "demande": "je viens de tester, c'est étrange par rapport à la version intermédiaire, on a perdu les outils, ça parle dans le menu que la pierre exige une pioche mais on n'en a pas et surtout, lorsque je tourne la souris à droite, je regarde à gauche et inversement, haut / bas ça va, droite / gauche, ça va\nje vois des éléments dans la barre en bas, mais je ne vois pas à quoi ils correspondent tous, en plus j'ai récupéré des feuilles et on ne les voit pas, je ne comprends pas tout mais il y a des bugs quoi",
+                            "resultat": "corrigé : il ne reste ensuite qu'un petit bug"
+                        },
+                        {
+                            "demande": "je vois juste un bug en vrai, tout petit, c'est qu'on peut bouger la souris lorsqu'on est en pause",
+                            "resultat": "corrigé"
+                        },
+                        {
+                            "demande": "plus facile, je vois 2 fois pierre dans la toolbar en 3 et 7, et avec la pioche on rempli le 7 mais le 3 reste toujours à 0, la pierre en 3 est en trop ?",
+                            "resultat": "pas un bug : une erreur de lecture de ma part"
+                        },
+                        {
+                            "demande": "désolé la pierre est en dessous la map, oui après ça reste de la pierre au final, en avoir 2 ne sert à rien donc très bien, en vrai c'est plutôt un bon boulot, merci",
+                            "resultat": "fin : « plutôt un bon boulot »"
+                        }
+                    ],
+                    "resume": "3 corrections, toutes réussies.",
+                    "reglages": [
+                        ["Modèle chargé", "paquet officiel qwen/qwen4-35b-a3b (Q4_K_M)"],
+                        ["Contexte", "65 536 tokens"],
+                        ["Couches sur le GPU", "41 sur 41"],
+                        ["Couches MoE forcées sur le CPU", "34 sur 41"],
+                        ["Cache d'experts MoE", "3072 Mo"],
+                        ["Speculative decoding (MTP)", "1 token d'avance"],
+                        ["Cache K et V", "Q8_0"],
+                        ["Flash Attention", "activé"],
+                        ["Physical Batch Size", "1024"],
+                        ["Threads CPU", "8"]
+                    ],
+                    "date": "9 décembre 2026"
+                },
+                "gemma4-12b-qat/snake": {
+                    "prompt": "ACT AS A SENIOR FULL-STACK ENGINEER & QA EXPERT. Your goal is to provide production-grade, bug-free, and optimized code on the first attempt.\nSTRICT OPERATING RULES:\nPLANNING PHASE: Before writing any code, analyze the request and break down the logic into technical steps. Identify potential friction points (e.g., collisions, boundary conditions, performance bottlenecks).\nZERO PLACEHOLDERS: Never provide incomplete code, \"insert your code here\" comments, or generic snippets. The code must be 100% functional and ready for immediate deployment.\nMANDATORY VALIDATION: You are REQUIRED to use the code interpreter (or internal simulation logic) to test the core mechanics of every function you create. If a test fails, you must debug and fix the code internally before presenting the final result to the user.\nEDGE CASE TESTING: For any game, algorithm, or logic-heavy task, you must specifically verify boundary conditions (e.g., screen edges, simultaneous inputs, extreme values).\nCODING STANDARDS: Follow professional best practices (DRY, Clean Code, strict separation of concerns between HTML/CSS/JS).\nIf you are not 100% certain that the code will work perfectly on the first try, you must explicitly state this before proceeding. DO NOT provide \"good enough\" code.\n\nest-ce que tu peux me coder un snake game en html et javascript ?",
+                    "interventions": [],
+                    "resume": "Du premier coup, avec un rôle d'agent en anglais ajouté en tête du prompt (voir la note sous le tableau).",
+                    "reglages": [
+                        ["Modèle chargé", "paquet officiel google/gemma-4-12b-qat"],
+                        ["Contexte", "50 176 tokens"],
+                        ["Couches sur le GPU", "100 %"],
+                        ["Flash Attention", "activé"],
+                        ["Threads CPU", "6"]
+                    ],
+                    "date": "29 août 2026"
+                },
+                "gemma4-12b-qat/tetris": {
+                    "prompt": "ACT AS A SENIOR FULL-STACK ENGINEER & QA EXPERT. Your goal is to provide production-grade, bug-free, and optimized code on the first attempt. \n\nSTRICT OPERATING RULES:\n1. PLANNING PHASE: Before writing any code, analyze the request and break down the logic into technical steps. Identify potential friction points (e.g., collisions, boundary conditions, performance bottlenecks).\n2. ZERO PLACEHOLDERS: Never provide incomplete code, \"insert your code here\" comments, or generic snippets. The code must be 100% functional and ready for immediate deployment.\n3. MANDATORY VALIDATION: You are REQUIRED to use the code interpreter (or internal simulation logic) to test the core mechanics of every function you create. If a test fails, you must debug and fix the code internally before presenting the final result to the user.\n4. EDGE CASE TESTING: For any game, algorithm, or logic-heavy task, you must specifically verify boundary conditions (e.g., screen edges, simultaneous inputs, extreme values).\n5. CODING STANDARDS: Follow professional best practices (DRY, Clean Code, strict separation of concerns between HTML/CSS/JS).\n\nIf you are not 100% certain that the code will work perfectly on the first try, you must explicitly state this before proceeding. DO NOT provide \"good enough\" code.\n\nen utilisant l'outil de code interpreter, est-ce que tu peux me coder un tetris game en html et javascript ? tu dois tester de ton côté avant de me donner le code final\n\nrequis : pièces standard de tetris, bouton start, pièce suivante, score, meilleur score, combos (2 lignes ou 3 lignes ou tetris), un effet visuel lorsque les lignes disparaissent et un autre sur les tetris, pouvoir faire pause (p), avoir des niveaux de 1 à 10 en fonction du score qui augmente la vitesse des pièces qui tombent",
+                    "interventions": [
+                        {
+                            "demande": "le hard drop (enter) fige la pièce à sa position courante sans la faire tomber ...",
+                            "resultat": "corrigé : le message suivant porte sur autre chose"
+                        },
+                        {
+                            "demande": "regarde la pièce next, c'est quoi ? je pense qu'il y a une erreur sur les 2 pièces de ce type",
+                            "resultat": "pas de retour après cette correction"
+                        }
+                    ],
+                    "resume": "Avec un rôle d'agent en anglais en tête du prompt (voir la note sous le tableau) et des exigences un peu différentes. 2 corrections ; la dernière n'a pas été revérifiée dans la conversation.",
+                    "reglages": [
+                        ["Modèle chargé", "paquet officiel google/gemma-4-12b-qat"],
+                        ["Contexte", "50 176 tokens"],
+                        ["Couches sur le GPU", "100 %"],
+                        ["Flash Attention", "activé"],
+                        ["Threads CPU", "6"]
+                    ],
+                    "date": "29 août 2026"
+                },
+                "gemma4-12b-qat/minecraft": {
+                    "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un minecraft game en html et javascript ? tu dois tester de ton côté avant de me donner le code final\nrequis : les fonctionnalités minimales qui permettent de jouer à minecraft dans un monde avec des arbres, de la pelouse, des rochers, un ciel avec un soleil, le personnage doit avoir la possibilité d'utiliser des outils -> tu connais minecraft, il faut ce qui fait minecraft !",
+                    "interventions": [],
+                    "resume": "Du premier coup, avec le même prompt que Qwen (essai du 8 septembre, à environ 12 tokens/s). Il tourne, mais le monde est très vide et les déplacements ne fonctionnent bien que dans une direction.",
+                    "reglages": [
+                        ["Modèle chargé", "paquet officiel google/gemma-4-12b-qat"],
+                        ["Contexte", "65 536 tokens"],
+                        ["Couches sur le GPU", "62 %"],
+                        ["Flash Attention", "activé"],
+                        ["Threads CPU", "6"]
+                    ],
+                    "date": "8 septembre 2026"
+                },
+                "qwen3.8-27b/officiel/snake": {
+                    "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un snake game en html et javascript ? tu dois tester de ton côté avant de me donner le code final",
+                    "interventions": [],
+                    "resume": "Du premier coup.",
+                    "reglages": [
+                        ["Modèle chargé", "paquet officiel qwen/qwen3.8-27b"],
+                        ["Contexte", "50 176 tokens"],
+                        ["Couches sur le GPU", "49 %"],
+                        ["Speculative decoding (MTP)", "2 tokens d'avance"],
+                        ["Flash Attention", "activé"],
+                        ["Physical Batch Size", "1024"],
+                        ["Threads CPU", "6"]
+                    ],
+                    "date": "30 août 2026"
+                },
+                "qwen3.8-27b/officiel/minecraft": {
+                    "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un minecraft game en html et javascript ? tu dois tester de ton côté avant de me donner le code final\nrequis : les fonctionnalités minimales qui permettent de jouer à minecraft dans un monde avec des arbres, de la pelouse, des rochers, un ciel avec un soleil, le personnage doit avoir la possibilité d'utiliser des outils -> tu connais minecraft, il faut ce qui fait minecraft !",
+                    "interventions": [
+                        {
+                            "demande": "alors peux tu faire des corrections : \n- je joue sur un clavier fr azerty, donc wsad devient zsqd\n- lorsque l'on démarre, on ne spawn pas correctement sur la map, on se retrouve sous la map",
+                            "resultat": "interrompue : la génération a été arrêtée avant la fin (3 à 6 tokens/s), les bugs restent"
+                        }
+                    ],
+                    "resume": "Le jeu se lance, mais on apparaît sous la map : 1 correction demandée, non aboutie.",
+                    "reglages": [
+                        ["Modèle chargé", "paquet officiel qwen/qwen3.8-27b"],
+                        ["Contexte", "50 176 tokens"],
+                        ["Couches sur le GPU", "49 %"],
+                        ["Speculative decoding (MTP)", "2 tokens d'avance"],
+                        ["Flash Attention", "activé"],
+                        ["Physical Batch Size", "1024"],
+                        ["Threads CPU", "6"]
+                    ],
+                    "date": "30 août 2026"
+                },
+                "qwen3.8-27b/iq2_xxs/snake": {
+                    "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un snake game en html et javascript ? tu dois tester de ton côté avant de me donner le code final",
+                    "interventions": [],
+                    "resume": "Du premier coup.",
+                    "reglages": [
+                        ["Modèle chargé", "Qwen3.8-27B-UD-IQ2_XXS.gguf"],
+                        ["Contexte", "50 432 tokens"],
+                        ["Couches sur le GPU", "100 %"],
+                        ["Flash Attention", "activé"],
+                        ["Threads CPU", "8"]
+                    ],
+                    "date": "31 août 2026"
+                },
+                "qwen3.8-27b/officiel/tetris": {
+                    "date": "30 août 2026",
+                    "prompt": null,
+                    "interventions": [],
+                    "resume": "Modèle déduit : la conversation n'a pas été exportée, mais le fichier date du 30 août à 13 h 16, entre deux conversations faites avec le paquet officiel (11 h 57 et 13 h 21). Prompt, corrections et tokens non disponibles."
+                },
+                "qwen3.8-27b/iq2_xxs/minecraft": {
+                    "date": "1er septembre 2026",
+                    "prompt": null,
+                    "interventions": [],
+                    "resume": "Modèle déduit : la conversation n'a pas été exportée, mais le fichier date du 1er septembre au soir, et toutes les conversations Qwen 3.8 du 31 août au 9 septembre utilisent la version IQ2_XXS. Le jeu fonctionne, mais les déplacements sont mal gérés. Prompt, corrections et tokens non disponibles."
+                },
+                "gemma4-12b-qat/sans-role/snake": {
+                    "date": "29 août 2026",
+                    "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un snake game en html et javascript ? tu dois tester de ton côté avant de me donner le code final",
+                    "reglages": [
+                        ["Modèle chargé", "paquet officiel google/gemma-4-12b-qat"],
+                        ["Contexte", "50 176 tokens"],
+                        ["Couches sur le GPU", "100 %"],
+                        ["Flash Attention", "activé"],
+                        ["Threads CPU", "6"]
+                    ],
+                    "resume": "Échec : 3 essais avec le prompt standard, 37 800 tokens en tout. Interventions résumées (les messages d'origine ne sont pas publiables tels quels).",
+                    "interventions": [
+                        {
+                            "demande": "Essai 1 : le jeu ne fonctionne pas du premier coup alors que le modèle dit l'avoir testé ; ensuite, le serpent meurt avant de toucher les bords.",
+                            "resultat": "pas corrigé : chaque version change de code sans régler le problème"
+                        },
+                        {
+                            "demande": "Essai 2, nouvelle session : la même erreur revient, puis les mêmes bords mal gérés.",
+                            "resultat": "pas corrigé ; je demande alors à Gemma comment être appliqué dès le premier prompt, et il rédige lui-même un rôle d'agent en anglais"
+                        },
+                        {
+                            "demande": "Essai 3 : nouvelle session, pour vérifier le prompt système.",
+                            "resultat": "abandonné : c'est ce rôle d'agent qui est ensuite ajouté en tête du prompt"
+                        }
+                    ],
+                    "resumees": true
+                },
+                "gemma4-12b-qat/avec-role/minecraft": {
+                    "date": "29 août 2026",
+                    "prompt": "ACT AS A SENIOR FULL-STACK ENGINEER & QA EXPERT. Your goal is to provide production-grade, bug-free, and optimized code on the first attempt. \n\nSTRICT OPERATING RULES:\n1. PLANNING PHASE: Before writing any code, analyze the request and break down the logic into technical steps. Identify potential friction points (e.g., collisions, boundary conditions, performance bottlenecks).\n2. ZERO PLACEHOLDERS: Never provide incomplete code, \"insert your code here\" comments, or generic snippets. The code must be 100% functional and ready for immediate deployment.\n3. MANDATORY VALIDATION: You are REQUIRED to use the code interpreter (or internal simulation logic) to test the core mechanics of every function you create. If a test fails, you must debug and fix the code internally before presenting the final result to the user.\n4. EDGE CASE TESTING: For any game, algorithm, or logic-heavy task, you must specifically verify boundary conditions (e.g., screen edges, simultaneous inputs, extreme values).\n5. CODING STANDARDS: Follow professional best practices (DRY, Clean Code, strict separation of concerns between HTML/CSS/JS).\n\nIf you are not 100% certain that the code will work perfectly on the first try, you must explicitly state this before proceeding. DO NOT provide \"good enough\" code.\n\nen utilisant l'outil de code interpreter, est-ce que tu peux me coder un minecraft game en html et javascript ? tu dois tester de ton côté avant de me donner le code final\n\nrequis : les fonctionnalités minimales qui permettent de jouer à minecraft",
+                    "reglages": [
+                        ["Modèle chargé", "paquet officiel google/gemma-4-12b-qat"],
+                        ["Contexte", "50 176 tokens"],
+                        ["Couches sur le GPU", "100 %"],
+                        ["Flash Attention", "activé"],
+                        ["Threads CPU", "6"]
+                    ],
+                    "resume": "Échec : 2 essais le 29 août avec le rôle d'agent, environ 83 800 tokens en tout. Interventions résumées (les messages d'origine ne sont pas publiables tels quels).",
+                    "interventions": [
+                        {
+                            "demande": "Le modèle n'utilise pas l'outil de test ; les directions Q et D sont inversées ; le monde n'a que des blocs verts.",
+                            "resultat": "pas corrigé"
+                        },
+                        {
+                            "demande": "Impossible d'entrer dans le monde ; erreurs JavaScript successives (variables non définies, Pointer Lock).",
+                            "resultat": "corrigées une à une, mais une nouvelle erreur apparaît à chaque version"
+                        },
+                        {
+                            "demande": "Écran bleu : 2 395 blocs créés mais rien de visible ; ajout de Playwright pour qu'il teste vraiment.",
+                            "resultat": "pas corrigé"
+                        },
+                        {
+                            "demande": "Deuxième essai, sur mon autre PC : le modèle dit avoir testé sans appeler l'outil ni Playwright, puis renvoie le même code.",
+                            "resultat": "abandonné"
+                        }
+                    ],
+                    "resumees": true
+                },
+                "qwen3.8-27b/iq2_xxs/tetris": {
+                    "date": "1er septembre 2026",
+                    "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un tetris game en html et javascript ? avec les pièces par défaut, bestscore, pièce suivante, combo (x2; x3 ou x4 tetris), bouton démarrer, bouton restart lorsqu'on perdu, clavier azerty avec flêches",
+                    "reglages": [
+                        ["Modèle chargé", "Qwen3.8-27B-UD-IQ2_XXS.gguf"],
+                        ["Contexte", "65 536 tokens"],
+                        ["Couches sur le GPU", "100 %"],
+                        ["Flash Attention", "activé"],
+                        ["Threads CPU", "8"]
+                    ],
+                    "resume": "Échec : 62 400 tokens, de 35 à 5 tokens/s à mesure que le contexte grossit, et aucun jeu complet à la fin.",
+                    "interventions": [
+                        {
+                            "demande": "1le css est cassé,, c'est moche",
+                            "resultat": "pas corrigé : la demande suivante porte sur d'autres bugs"
+                        },
+                        {
+                            "demande": "lorsque je fais haut pour tourner la pièce, elle remonte en même temps...\net on peut faire n'importe quoi, fixé une pièce sur le bord",
+                            "resultat": "pas corrigé"
+                        },
+                        {
+                            "demande": "/compact",
+                            "resultat": "compactage du contexte ; la conversation s'arrête sans jeu complet"
+                        }
+                    ]
+                }
+            }
+        </script>
+        <script>
+            (() => {
+                const main = document.querySelector("main").cloneNode(true);
+                main.querySelectorAll("dialog, script, nav").forEach((n) => n.remove());
+                const all = main.textContent.trim().split(/\s+/).length;
+                main.querySelectorAll("details").forEach((n) => n.remove());
+                const quick = main.textContent.trim().split(/\s+/).length;
+                const min = (w) => Math.max(1, Math.round(w / 220));
+                document.getElementById("lecture").textContent =
+                    "Lecture : environ " + min(quick) + " min (" + min(all) + " min avec tous les détails).";
+            })();
+
+            (async () => {
+                const data = JSON.parse(document.getElementById("demos-data").textContent);
+                const dlg = document.getElementById("details");
+                const $ = (id) => document.getElementById(id);
+                document.querySelectorAll('a[href^="demos/"], [data-key]').forEach((a) => {
+                    const key =
+                        a.dataset.key ||
+                        a
+                            .getAttribute("href")
+                            .replace(/^demos\//, "")
+                            .replace(/\.html$/, "");
+                    const label = a.dataset.label || a.textContent;
+                    const d = data[key];
+                    if (!d) return;
+                    const cells = a.closest("tr").cells;
+                    const row = (cells.length > 5 ? cells[1] : cells[0]).textContent.trim();
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "info";
+                    btn.textContent = "i";
+                    btn.title = d.resume + " Cliquer pour voir le prompt.";
+                    btn.setAttribute("aria-label", "Prompt et interventions : " + row + ", " + label);
+                    btn.addEventListener("click", () => {
+                        $("d-title").textContent = row + " · " + label;
+                        $("d-summary").textContent = (d.date ? "Testé le " + d.date + ". " : "") + d.resume;
+                        $("d-prompt-block").hidden = !d.prompt;
+                        $("d-prompt").textContent = d.prompt || "";
+                        $("d-copy").textContent = "Copier le prompt";
+                        const ol = $("d-int");
+                        ol.replaceChildren();
+                        d.interventions.forEach((it) => {
+                            const li = document.createElement("li");
+                            li.textContent = d.resumees ? it.demande : "« " + it.demande + " »";
+                            const r = document.createElement("span");
+                            r.className = "result";
+                            r.textContent = "→ " + it.resultat;
+                            li.append(r);
+                            ol.append(li);
+                        });
+                        $("d-int-block").hidden = d.interventions.length === 0;
+                        $("d-int-title").textContent = d.resumees
+                            ? "Mes interventions, résumées"
+                            : "Mes interventions, telles qu'écrites";
+                        const cfg = $("d-cfg");
+                        cfg.replaceChildren();
+                        (d.reglages || [["Réglages", "n/a : conversation non exportée"]]).forEach(([k, v]) => {
+                            const tr = document.createElement("tr");
+                            const th = document.createElement("th");
+                            th.textContent = k;
+                            const td = document.createElement("td");
+                            td.textContent = v;
+                            tr.append(th, td);
+                            cfg.append(tr);
+                        });
+                        dlg.showModal();
+                    });
+                    a.after(btn);
+                    const small = a.parentElement.querySelector("small");
+                    if (small && d.date) {
+                        small.append(document.createElement("br"), d.date.replace(/ 2026$/, ""));
+                    }
+                });
+                $("d-copy").addEventListener("click", async () => {
+                    try {
+                        await navigator.clipboard.writeText($("d-prompt").textContent);
+                        $("d-copy").textContent = "Copié !";
+                    } catch {
+                        const range = document.createRange();
+                        range.selectNodeContents($("d-prompt"));
+                        getSelection().removeAllRanges();
+                        getSelection().addRange(range);
+                        $("d-copy").textContent = "Sélectionné, Ctrl+C pour copier";
+                    }
+                });
+                $("d-close").addEventListener("click", () => dlg.close());
+                dlg.addEventListener("click", (e) => {
+                    if (e.target === dlg) dlg.close();
+                });
+            })();
+        </script>
+    </body>
+</html>

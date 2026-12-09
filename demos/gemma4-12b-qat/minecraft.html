@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini-Craft JS</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: sans-serif; }
+        canvas { display: block; }
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            border: 2px solid white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+        #instructions {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="crosshair"></div>
+    <div id="instructions">
+        Clique pour jouer <br>
+        Z,Q,S,D ou Flèches pour bouger <br>
+        Espace pour sauter <br>
+        Clic Gauche : Casser | Clic Droit : Poser
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // --- CONFIGURATION ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB); // Ciel bleu
+        scene.fog = new THREE.Fog(0x87CEEB, 20, 100);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // Lumière
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+        const sunLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        sunLight.position.set(10, 20, 10);
+        scene.add(sunLight);
+
+        // --- VARIABLES DE JEU ---
+        const blocks = [];
+        const blockSize = 1;
+        let moveForward = false;
+        let moveBackward = false;
+        let moveLeft = false;
+        let moveRight = false;
+        let canJump = false;
+        let velocity = new THREE.Vector3();
+        let direction = new THREE.Vector3();
+
+        const player = {
+            height: 1.8,
+            speed: 0.12,
+            jumpForce: 0.15,
+            gravity: 0.008
+        };
+
+        // --- MATÉRIAUX ---
+        const loader = new THREE.TextureLoader();
+        // On utilise des couleurs simples pour éviter les problèmes de chargement de textures externes
+        const materials = {
+            grass: new THREE.MeshLambertMaterial({ color: 0x44aa44 }),
+            dirt: new THREE.MeshLambertMaterial({ color: 0x8B4513 }),
+            wood: new THREE.MeshLambertMaterial({ color: 0x5C4033 }),
+            leaves: new THREE.MeshLambertMaterial({ color: 0x228B22 }),
+            stone: new THREE.MeshLambertMaterial({ color: 0x808080 })
+        };
+
+        // --- GÉNÉRATION DU MONDE ---
+        function createBlock(x, y, z, type) {
+            const geometry = new THREE.BoxGeometry(blockSize, blockSize, blockSize);
+            const mesh = new THREE.Mesh(geometry, materials[type]);
+            mesh.position.set(x, y, z);
+            scene.add(mesh);
+            blocks.push(mesh);
+        }
+
+        // Sol de base
+        for (let x = -20; x < 20; x++) {
+            for (let z = -20; z < 20; z++) {
+                createBlock(x, 0, z, 'grass');
+                if (Math.random() > 0.9) createBlock(x, -1, z, 'dirt');
+            }
+        }
+
+        // Arbres et Rochers
+        for (let i = 0; i < 15; i++) {
+            let rx = Math.floor(Math.random() * 30) - 15;
+            let rz = Math.floor(Math.random() * 30) - 15;
+            
+            // Arbres
+            if (Math.random() > 0.5) {
+                for(let h=1; h<4; h++) createBlock(rx, h, rz, 'wood');
+                for(let lx=-1; lx<=1; lx++) {
+                    for(let lz=-1; lz<=1; lz++) {
+                        createBlock(rx+lx, 4, rz+lz, 'leaves');
+                    }
+                }
+            } else {
+                // Rochers
+                for(let j=0; j<3; j++) {
+                    createBlock(rx + Math.floor(Math.random()*2), Math.floor(Math.random()*2), rz + Math.floor(Math.random()*2), 'stone');
+                }
+            }
+        }
+
+        // Soleil
+        const sunGeo = new THREE.SphereGeometry(2, 16, 16);
+        const sunMat = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+        const sun = new THREE.Mesh(sunGeo, sunMat);
+        sun.position.set(20, 30, -40);
+        scene.add(sun);
+
+        // --- CONTRÔLES ---
+        const controls = {
+            moveForward: false,
+            moveBackward: false,
+            moveLeft: false,
+            moveRight: false,
+            jump: false
+        };
+
+        document.addEventListener('keydown', (e) => {
+            switch (e.code) {
+                case 'KeyW': controls.moveForward = true; break;
+                case 'KeyS': controls.moveBackward = true; break;
+                case 'KeyA': controls.moveLeft = true; break;
+                case 'KeyD': controls.moveRight = true; break;
+                case 'Space': if (canJump) velocity.y += player.jumpForce; canJump = false; break;
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            switch (e.code) {
+                case 'KeyW': controls.moveForward = false; break;
+                case 'KeyS': controls.moveBackward = false; break;
+                case 'KeyA': controls.moveLeft = false; break;
+                case 'KeyD': controls.moveRight = false; break;
+            }
+        });
+
+        // Gestion de la souris (Pointer Lock)
+        renderer.domElement.addEventListener('click', () => {
+            renderer.domElement.requestPointerLock();
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (document.pointerLockElement === renderer.domElement) {
+                camera.rotation.y -= e.movementX * 0.002;
+                camera.rotation.x -= e.movementY * 0.002;
+                camera.rotation.x = Math.max(-Math.PI/2, Math.min(Math.PI/2, camera.rotation.x));
+            }
+        });
+
+        // --- INTERACTION (Casser / Poser) ---
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2(0, 0); // Centre de l'écran
+
+        window.addEventListener('mousedown', (e) => {
+            if (document.pointerLockElement !== renderer.domElement) return;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(blocks);
+
+            if (intersects.length > 0) {
+                const intersect = intersects[0];
+                
+                if (e.button === 0) { // Clic Gauche : Casser
+                    scene.remove(intersect.object);
+                    blocks.splice(blocks.indexOf(intersect.object), 1);
+                } 
+                else if (e.button === 2) { // Clic Droit : Poser
+                    const pos = intersect.object.position.clone().add(intersect.face.normal);
+                    createBlock(pos.x, pos.y, pos.z, 'grass');
+                }
+            }
+        });
+
+        // Empêcher le menu contextuel du clic droit
+        window.addEventListener('contextmenu', e => e.preventDefault());
+
+        // --- BOUCLE D'ANIMATION ---
+        camera.position.set(0, 2, 5);
+        camera.rotation.order = 'YXZ';
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (document.pointerLockElement === renderer.domElement) {
+                // Gravité et mouvement
+                velocity.y -= player.gravity;
+                
+                direction.z = Number(controls.moveForward) - Number(controls.moveBackward);
+                direction.x = Number(controls.moveRight) - Number(controls.moveLeft);
+                direction.normalize();
+
+                if (controls.moveForward || controls.moveBackward) {
+                    camera.position.z -= Math.sin(camera.rotation.y) * direction.z * player.speed;
+                    camera.position.x -= Math.cos(camera.rotation.y) * direction.z * player.speed;
+                }
+                if (controls.moveLeft || controls.moveRight) {
+                    camera.position.z -= Math.sin(camera.rotation.y + Math.PI/2) * direction.x * player.speed;
+                    camera.position.x -= Math.cos(camera.rotation.y + Math.PI/2) * direction.x * player.speed;
+                }
+
+                camera.position.y += velocity.y;
+
+                // Collision simple avec le sol (y=1 est la hauteur du joueur)
+                if (camera.position.y < player.height) {
+                    velocity.y = 0;
+                    camera.position.y = player.height;
+                    canJump = true;
+                }
+
+                // Limites du monde (optionnel)
+                if (camera.position.y > 50) camera.position.y = 50; 
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Ajustement fenêtre
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>

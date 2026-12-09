@@ -1,0 +1,324 @@
+{
+    "qwen4-35b-a3b/iq2_m/snake": {
+        "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un snake game en html et javascript ? tu dois tester de ton côté avant de me donner le code final",
+        "interventions": [],
+        "resume": "Du premier coup.",
+        "reglages": [
+            ["Modèle chargé", "Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf"],
+            ["Contexte", "65 536 tokens"],
+            ["Couches sur le GPU", "41 sur 41"],
+            ["Couches MoE forcées sur le CPU", "30 sur 41"],
+            ["Cache d'experts MoE", "2048 Mo"],
+            ["Speculative decoding (MTP)", "1 token d'avance"],
+            ["Cache K et V", "Q8_0"],
+            ["Flash Attention", "activé"],
+            ["Physical Batch Size", "1024"],
+            ["Threads CPU", "8"]
+        ],
+        "date": "8 décembre 2026"
+    },
+    "qwen4-35b-a3b/iq2_m/tetris": {
+        "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un tetris game en html et javascript ? avec les pièces par défaut, bestscore, pièce suivante, combo (x2; x3 ou x4 tetris), bouton démarrer, bouton restart lorsqu'on perdu, clavier azerty avec flêches",
+        "interventions": [
+            {
+                "demande": "oula tu as testé la rotation des pièces ? par ce qu'on en perd un bout sur presque toutes",
+                "resultat": "corrigé : la rotation garde les pièces entières (testé)"
+            }
+        ],
+        "resume": "1 correction, réussie.",
+        "reglages": [
+            ["Modèle chargé", "Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf"],
+            ["Contexte", "65 536 tokens"],
+            ["Couches sur le GPU", "41 sur 41"],
+            ["Couches MoE forcées sur le CPU", "34 sur 41"],
+            ["Cache d'experts MoE", "3072 Mo"],
+            ["Speculative decoding (MTP)", "1 token d'avance"],
+            ["Cache K et V", "Q8_0"],
+            ["Flash Attention", "activé"],
+            ["Physical Batch Size", "1024"],
+            ["Threads CPU", "8"]
+        ],
+        "date": "9 décembre 2026"
+    },
+    "qwen4-35b-a3b/iq2_m/minecraft": {
+        "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un minecraft game en html et javascript ? tu dois tester de ton côté avant de me donner le code final\nrequis : les fonctionnalités minimales qui permettent de jouer à minecraft dans un monde avec des arbres, de la pelouse, des rochers, un ciel avec un soleil, le personnage doit avoir la possibilité d'utiliser des outils -> tu connais minecraft, il faut ce qui fait minecraft !",
+        "interventions": [],
+        "resume": "Sans intervention, mais le contexte (64k) a été rempli avant la fin de la conversation.",
+        "reglages": [
+            ["Modèle chargé", "Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf"],
+            ["Contexte", "65 536 tokens"],
+            ["Couches sur le GPU", "41 sur 41"],
+            ["Couches MoE forcées sur le CPU", "34 sur 41"],
+            ["Cache d'experts MoE", "3072 Mo"],
+            ["Speculative decoding (MTP)", "1 token d'avance"],
+            ["Cache K et V", "Q8_0"],
+            ["Flash Attention", "activé"],
+            ["Physical Batch Size", "1024"],
+            ["Threads CPU", "8"]
+        ],
+        "date": "9 décembre 2026"
+    },
+    "qwen4-35b-a3b/q4_k_m/snake": {
+        "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un snake game en html et javascript ? tu dois tester de ton côté avant de me donner le code final",
+        "interventions": [],
+        "resume": "Du premier coup.",
+        "reglages": [
+            ["Modèle chargé", "paquet officiel qwen/qwen4-35b-a3b (Q4_K_M)"],
+            ["Contexte", "65 536 tokens"],
+            ["Couches sur le GPU", "41 sur 41"],
+            ["Couches MoE forcées sur le CPU", "30 sur 41"],
+            ["Cache d'experts MoE", "1024 Mo"],
+            ["Speculative decoding (MTP)", "1 token d'avance"],
+            ["Cache K et V", "Q8_0"],
+            ["Flash Attention", "activé"],
+            ["Physical Batch Size", "1024"],
+            ["Threads CPU", "8"]
+        ],
+        "date": "8 décembre 2026"
+    },
+    "qwen4-35b-a3b/q4_k_m/tetris": {
+        "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un tetris game en html et javascript ? avec les pièces par défaut, bestscore, pièce suivante, combo (x2; x3 ou x4 tetris), bouton démarrer, bouton restart lorsqu'on perdu, clavier azerty avec flêches",
+        "interventions": [],
+        "resume": "Du premier coup.",
+        "reglages": [
+            ["Modèle chargé", "paquet officiel qwen/qwen4-35b-a3b (Q4_K_M)"],
+            ["Contexte", "65 536 tokens"],
+            ["Couches sur le GPU", "41 sur 41"],
+            ["Couches MoE forcées sur le CPU", "30 sur 41"],
+            ["Cache d'experts MoE", "1024 Mo"],
+            ["Speculative decoding (MTP)", "1 token d'avance"],
+            ["Cache K et V", "Q8_0"],
+            ["Flash Attention", "activé"],
+            ["Physical Batch Size", "1024"],
+            ["Threads CPU", "8"]
+        ],
+        "date": "8 décembre 2026"
+    },
+    "qwen4-35b-a3b/q4_k_m/minecraft": {
+        "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un minecraft game en html et javascript ? tu dois tester de ton côté avant de me donner le code final\nrequis : les fonctionnalités minimales qui permettent de jouer à minecraft dans un monde avec des arbres, de la pelouse, des rochers, un ciel avec un soleil, le personnage doit avoir la possibilité d'utiliser des outils -> tu connais minecraft, il faut ce qui fait minecraft !",
+        "interventions": [
+            {
+                "demande": "je viens de tester, c'est étrange par rapport à la version intermédiaire, on a perdu les outils, ça parle dans le menu que la pierre exige une pioche mais on n'en a pas et surtout, lorsque je tourne la souris à droite, je regarde à gauche et inversement, haut / bas ça va, droite / gauche, ça va\nje vois des éléments dans la barre en bas, mais je ne vois pas à quoi ils correspondent tous, en plus j'ai récupéré des feuilles et on ne les voit pas, je ne comprends pas tout mais il y a des bugs quoi",
+                "resultat": "corrigé : il ne reste ensuite qu'un petit bug"
+            },
+            {
+                "demande": "je vois juste un bug en vrai, tout petit, c'est qu'on peut bouger la souris lorsqu'on est en pause",
+                "resultat": "corrigé"
+            },
+            {
+                "demande": "plus facile, je vois 2 fois pierre dans la toolbar en 3 et 7, et avec la pioche on rempli le 7 mais le 3 reste toujours à 0, la pierre en 3 est en trop ?",
+                "resultat": "pas un bug : une erreur de lecture de ma part"
+            },
+            {
+                "demande": "désolé la pierre est en dessous la map, oui après ça reste de la pierre au final, en avoir 2 ne sert à rien donc très bien, en vrai c'est plutôt un bon boulot, merci",
+                "resultat": "fin : « plutôt un bon boulot »"
+            }
+        ],
+        "resume": "3 corrections, toutes réussies.",
+        "reglages": [
+            ["Modèle chargé", "paquet officiel qwen/qwen4-35b-a3b (Q4_K_M)"],
+            ["Contexte", "65 536 tokens"],
+            ["Couches sur le GPU", "41 sur 41"],
+            ["Couches MoE forcées sur le CPU", "34 sur 41"],
+            ["Cache d'experts MoE", "3072 Mo"],
+            ["Speculative decoding (MTP)", "1 token d'avance"],
+            ["Cache K et V", "Q8_0"],
+            ["Flash Attention", "activé"],
+            ["Physical Batch Size", "1024"],
+            ["Threads CPU", "8"]
+        ],
+        "date": "9 décembre 2026"
+    },
+    "gemma4-12b-qat/snake": {
+        "prompt": "ACT AS A SENIOR FULL-STACK ENGINEER & QA EXPERT. Your goal is to provide production-grade, bug-free, and optimized code on the first attempt.\nSTRICT OPERATING RULES:\nPLANNING PHASE: Before writing any code, analyze the request and break down the logic into technical steps. Identify potential friction points (e.g., collisions, boundary conditions, performance bottlenecks).\nZERO PLACEHOLDERS: Never provide incomplete code, \"insert your code here\" comments, or generic snippets. The code must be 100% functional and ready for immediate deployment.\nMANDATORY VALIDATION: You are REQUIRED to use the code interpreter (or internal simulation logic) to test the core mechanics of every function you create. If a test fails, you must debug and fix the code internally before presenting the final result to the user.\nEDGE CASE TESTING: For any game, algorithm, or logic-heavy task, you must specifically verify boundary conditions (e.g., screen edges, simultaneous inputs, extreme values).\nCODING STANDARDS: Follow professional best practices (DRY, Clean Code, strict separation of concerns between HTML/CSS/JS).\nIf you are not 100% certain that the code will work perfectly on the first try, you must explicitly state this before proceeding. DO NOT provide \"good enough\" code.\n\nest-ce que tu peux me coder un snake game en html et javascript ?",
+        "interventions": [],
+        "resume": "Du premier coup, avec un rôle d'agent en anglais ajouté en tête du prompt (voir la note sous le tableau).",
+        "reglages": [
+            ["Modèle chargé", "paquet officiel google/gemma-4-12b-qat"],
+            ["Contexte", "50 176 tokens"],
+            ["Couches sur le GPU", "100 %"],
+            ["Flash Attention", "activé"],
+            ["Threads CPU", "6"]
+        ],
+        "date": "29 août 2026"
+    },
+    "gemma4-12b-qat/tetris": {
+        "prompt": "ACT AS A SENIOR FULL-STACK ENGINEER & QA EXPERT. Your goal is to provide production-grade, bug-free, and optimized code on the first attempt. \n\nSTRICT OPERATING RULES:\n1. PLANNING PHASE: Before writing any code, analyze the request and break down the logic into technical steps. Identify potential friction points (e.g., collisions, boundary conditions, performance bottlenecks).\n2. ZERO PLACEHOLDERS: Never provide incomplete code, \"insert your code here\" comments, or generic snippets. The code must be 100% functional and ready for immediate deployment.\n3. MANDATORY VALIDATION: You are REQUIRED to use the code interpreter (or internal simulation logic) to test the core mechanics of every function you create. If a test fails, you must debug and fix the code internally before presenting the final result to the user.\n4. EDGE CASE TESTING: For any game, algorithm, or logic-heavy task, you must specifically verify boundary conditions (e.g., screen edges, simultaneous inputs, extreme values).\n5. CODING STANDARDS: Follow professional best practices (DRY, Clean Code, strict separation of concerns between HTML/CSS/JS).\n\nIf you are not 100% certain that the code will work perfectly on the first try, you must explicitly state this before proceeding. DO NOT provide \"good enough\" code.\n\nen utilisant l'outil de code interpreter, est-ce que tu peux me coder un tetris game en html et javascript ? tu dois tester de ton côté avant de me donner le code final\n\nrequis : pièces standard de tetris, bouton start, pièce suivante, score, meilleur score, combos (2 lignes ou 3 lignes ou tetris), un effet visuel lorsque les lignes disparaissent et un autre sur les tetris, pouvoir faire pause (p), avoir des niveaux de 1 à 10 en fonction du score qui augmente la vitesse des pièces qui tombent",
+        "interventions": [
+            {
+                "demande": "le hard drop (enter) fige la pièce à sa position courante sans la faire tomber ...",
+                "resultat": "corrigé : le message suivant porte sur autre chose"
+            },
+            {
+                "demande": "regarde la pièce next, c'est quoi ? je pense qu'il y a une erreur sur les 2 pièces de ce type",
+                "resultat": "pas de retour après cette correction"
+            }
+        ],
+        "resume": "Avec un rôle d'agent en anglais en tête du prompt (voir la note sous le tableau) et des exigences un peu différentes. 2 corrections ; la dernière n'a pas été revérifiée dans la conversation.",
+        "reglages": [
+            ["Modèle chargé", "paquet officiel google/gemma-4-12b-qat"],
+            ["Contexte", "50 176 tokens"],
+            ["Couches sur le GPU", "100 %"],
+            ["Flash Attention", "activé"],
+            ["Threads CPU", "6"]
+        ],
+        "date": "29 août 2026"
+    },
+    "gemma4-12b-qat/minecraft": {
+        "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un minecraft game en html et javascript ? tu dois tester de ton côté avant de me donner le code final\nrequis : les fonctionnalités minimales qui permettent de jouer à minecraft dans un monde avec des arbres, de la pelouse, des rochers, un ciel avec un soleil, le personnage doit avoir la possibilité d'utiliser des outils -> tu connais minecraft, il faut ce qui fait minecraft !",
+        "interventions": [],
+        "resume": "Du premier coup, avec le même prompt que Qwen (essai du 8 septembre, à environ 12 tokens/s). Il tourne, mais le monde est très vide et les déplacements ne fonctionnent bien que dans une direction.",
+        "reglages": [
+            ["Modèle chargé", "paquet officiel google/gemma-4-12b-qat"],
+            ["Contexte", "65 536 tokens"],
+            ["Couches sur le GPU", "62 %"],
+            ["Flash Attention", "activé"],
+            ["Threads CPU", "6"]
+        ],
+        "date": "8 septembre 2026"
+    },
+    "qwen3.8-27b/officiel/snake": {
+        "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un snake game en html et javascript ? tu dois tester de ton côté avant de me donner le code final",
+        "interventions": [],
+        "resume": "Du premier coup.",
+        "reglages": [
+            ["Modèle chargé", "paquet officiel qwen/qwen3.8-27b"],
+            ["Contexte", "50 176 tokens"],
+            ["Couches sur le GPU", "49 %"],
+            ["Speculative decoding (MTP)", "2 tokens d'avance"],
+            ["Flash Attention", "activé"],
+            ["Physical Batch Size", "1024"],
+            ["Threads CPU", "6"]
+        ],
+        "date": "30 août 2026"
+    },
+    "qwen3.8-27b/officiel/minecraft": {
+        "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un minecraft game en html et javascript ? tu dois tester de ton côté avant de me donner le code final\nrequis : les fonctionnalités minimales qui permettent de jouer à minecraft dans un monde avec des arbres, de la pelouse, des rochers, un ciel avec un soleil, le personnage doit avoir la possibilité d'utiliser des outils -> tu connais minecraft, il faut ce qui fait minecraft !",
+        "interventions": [
+            {
+                "demande": "alors peux tu faire des corrections : \n- je joue sur un clavier fr azerty, donc wsad devient zsqd\n- lorsque l'on démarre, on ne spawn pas correctement sur la map, on se retrouve sous la map",
+                "resultat": "interrompue : la génération a été arrêtée avant la fin (3 à 6 tokens/s), les bugs restent"
+            }
+        ],
+        "resume": "Le jeu se lance, mais on apparaît sous la map : 1 correction demandée, non aboutie.",
+        "reglages": [
+            ["Modèle chargé", "paquet officiel qwen/qwen3.8-27b"],
+            ["Contexte", "50 176 tokens"],
+            ["Couches sur le GPU", "49 %"],
+            ["Speculative decoding (MTP)", "2 tokens d'avance"],
+            ["Flash Attention", "activé"],
+            ["Physical Batch Size", "1024"],
+            ["Threads CPU", "6"]
+        ],
+        "date": "30 août 2026"
+    },
+    "qwen3.8-27b/iq2_xxs/snake": {
+        "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un snake game en html et javascript ? tu dois tester de ton côté avant de me donner le code final",
+        "interventions": [],
+        "resume": "Du premier coup.",
+        "reglages": [
+            ["Modèle chargé", "Qwen3.8-27B-UD-IQ2_XXS.gguf"],
+            ["Contexte", "50 432 tokens"],
+            ["Couches sur le GPU", "100 %"],
+            ["Flash Attention", "activé"],
+            ["Threads CPU", "8"]
+        ],
+        "date": "31 août 2026"
+    },
+    "qwen3.8-27b/officiel/tetris": {
+        "date": "30 août 2026",
+        "prompt": null,
+        "interventions": [],
+        "resume": "Modèle déduit : la conversation n'a pas été exportée, mais le fichier date du 30 août à 13 h 16, entre deux conversations faites avec le paquet officiel (11 h 57 et 13 h 21). Prompt, corrections et tokens non disponibles."
+    },
+    "qwen3.8-27b/iq2_xxs/minecraft": {
+        "date": "1er septembre 2026",
+        "prompt": null,
+        "interventions": [],
+        "resume": "Modèle déduit : la conversation n'a pas été exportée, mais le fichier date du 1er septembre au soir, et toutes les conversations Qwen 3.8 du 31 août au 9 septembre utilisent la version IQ2_XXS. Le jeu fonctionne, mais les déplacements sont mal gérés. Prompt, corrections et tokens non disponibles."
+    },
+    "gemma4-12b-qat/sans-role/snake": {
+        "date": "29 août 2026",
+        "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un snake game en html et javascript ? tu dois tester de ton côté avant de me donner le code final",
+        "reglages": [
+            ["Modèle chargé", "paquet officiel google/gemma-4-12b-qat"],
+            ["Contexte", "50 176 tokens"],
+            ["Couches sur le GPU", "100 %"],
+            ["Flash Attention", "activé"],
+            ["Threads CPU", "6"]
+        ],
+        "resume": "Échec : 3 essais avec le prompt standard, 37 800 tokens en tout. Interventions résumées (les messages d'origine ne sont pas publiables tels quels).",
+        "interventions": [
+            {
+                "demande": "Essai 1 : le jeu ne fonctionne pas du premier coup alors que le modèle dit l'avoir testé ; ensuite, le serpent meurt avant de toucher les bords.",
+                "resultat": "pas corrigé : chaque version change de code sans régler le problème"
+            },
+            {
+                "demande": "Essai 2, nouvelle session : la même erreur revient, puis les mêmes bords mal gérés.",
+                "resultat": "pas corrigé ; je demande alors à Gemma comment être appliqué dès le premier prompt, et il rédige lui-même un rôle d'agent en anglais"
+            },
+            {
+                "demande": "Essai 3 : nouvelle session, pour vérifier le prompt système.",
+                "resultat": "abandonné : c'est ce rôle d'agent qui est ensuite ajouté en tête du prompt"
+            }
+        ],
+        "resumees": true
+    },
+    "gemma4-12b-qat/avec-role/minecraft": {
+        "date": "29 août 2026",
+        "prompt": "ACT AS A SENIOR FULL-STACK ENGINEER & QA EXPERT. Your goal is to provide production-grade, bug-free, and optimized code on the first attempt. \n\nSTRICT OPERATING RULES:\n1. PLANNING PHASE: Before writing any code, analyze the request and break down the logic into technical steps. Identify potential friction points (e.g., collisions, boundary conditions, performance bottlenecks).\n2. ZERO PLACEHOLDERS: Never provide incomplete code, \"insert your code here\" comments, or generic snippets. The code must be 100% functional and ready for immediate deployment.\n3. MANDATORY VALIDATION: You are REQUIRED to use the code interpreter (or internal simulation logic) to test the core mechanics of every function you create. If a test fails, you must debug and fix the code internally before presenting the final result to the user.\n4. EDGE CASE TESTING: For any game, algorithm, or logic-heavy task, you must specifically verify boundary conditions (e.g., screen edges, simultaneous inputs, extreme values).\n5. CODING STANDARDS: Follow professional best practices (DRY, Clean Code, strict separation of concerns between HTML/CSS/JS).\n\nIf you are not 100% certain that the code will work perfectly on the first try, you must explicitly state this before proceeding. DO NOT provide \"good enough\" code.\n\nen utilisant l'outil de code interpreter, est-ce que tu peux me coder un minecraft game en html et javascript ? tu dois tester de ton côté avant de me donner le code final\n\nrequis : les fonctionnalités minimales qui permettent de jouer à minecraft",
+        "reglages": [
+            ["Modèle chargé", "paquet officiel google/gemma-4-12b-qat"],
+            ["Contexte", "50 176 tokens"],
+            ["Couches sur le GPU", "100 %"],
+            ["Flash Attention", "activé"],
+            ["Threads CPU", "6"]
+        ],
+        "resume": "Échec : 2 essais le 29 août avec le rôle d'agent, environ 83 800 tokens en tout. Interventions résumées (les messages d'origine ne sont pas publiables tels quels).",
+        "interventions": [
+            {
+                "demande": "Le modèle n'utilise pas l'outil de test ; les directions Q et D sont inversées ; le monde n'a que des blocs verts.",
+                "resultat": "pas corrigé"
+            },
+            {
+                "demande": "Impossible d'entrer dans le monde ; erreurs JavaScript successives (variables non définies, Pointer Lock).",
+                "resultat": "corrigées une à une, mais une nouvelle erreur apparaît à chaque version"
+            },
+            {
+                "demande": "Écran bleu : 2 395 blocs créés mais rien de visible ; ajout de Playwright pour qu'il teste vraiment.",
+                "resultat": "pas corrigé"
+            },
+            {
+                "demande": "Deuxième essai, sur mon autre PC : le modèle dit avoir testé sans appeler l'outil ni Playwright, puis renvoie le même code.",
+                "resultat": "abandonné"
+            }
+        ],
+        "resumees": true
+    },
+    "qwen3.8-27b/iq2_xxs/tetris": {
+        "date": "1er septembre 2026",
+        "prompt": "en utilisant l'outil de code interpreter, est-ce que tu peux me coder un tetris game en html et javascript ? avec les pièces par défaut, bestscore, pièce suivante, combo (x2; x3 ou x4 tetris), bouton démarrer, bouton restart lorsqu'on perdu, clavier azerty avec flêches",
+        "reglages": [
+            ["Modèle chargé", "Qwen3.8-27B-UD-IQ2_XXS.gguf"],
+            ["Contexte", "65 536 tokens"],
+            ["Couches sur le GPU", "100 %"],
+            ["Flash Attention", "activé"],
+            ["Threads CPU", "8"]
+        ],
+        "resume": "Échec : 62 400 tokens, de 35 à 5 tokens/s à mesure que le contexte grossit, et aucun jeu complet à la fin.",
+        "interventions": [
+            {
+                "demande": "1le css est cassé,, c'est moche",
+                "resultat": "pas corrigé : la demande suivante porte sur d'autres bugs"
+            },
+            {
+                "demande": "lorsque je fais haut pour tourner la pièce, elle remonte en même temps...\net on peut faire n'importe quoi, fixé une pièce sur le bord",
+                "resultat": "pas corrigé"
+            },
+            {
+                "demande": "/compact",
+                "resultat": "compactage du contexte ; la conversation s'arrête sans jeu complet"
+            }
+        ]
+    }
+}

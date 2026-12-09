@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Mini Minecraft</title>
+<style>
+  html,body{margin:0;padding:0;overflow:hidden;background:#000;font-family:'Segoe UI',Arial,sans-serif;}
+  #crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:5;}
+  #crosshair:before,#crosshair:after{content:'';position:absolute;background:rgba(255,255,255,.85);}
+  #crosshair:before{width:2px;height:16px;left:-1px;top:-8px;}
+  #crosshair:after{width:16px;height:2px;left:-8px;top:-1px;}
+  #hotbar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:4px;z-index:5;}
+  .slot{width:54px;height:54px;background:rgba(0,0,0,.55);border:2px solid #666;border-radius:4px;position:relative;display:flex;align-items:center;justify-content:center;}
+  .slot.sel{border-color:#fff;box-shadow:0 0 8px rgba(255,255,255,.7);}
+  .slot canvas{image-rendering:pixelated;}
+  .slot .count{position:absolute;right:3px;bottom:1px;color:#fff;font-size:13px;font-weight:bold;text-shadow:1px 1px 0 #000;}
+  .slot .key{position:absolute;left:3px;top:1px;color:#bbb;font-size:10px;text-shadow:1px 1px 0 #000;}
+  #overlay{position:absolute;inset:0;background:rgba(10,15,25,.8);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;}
+  #overlay h1{font-size:42px;margin:0 0 10px;color:#7ec850;text-shadow:3px 3px 0 #2a4d14;}
+  #overlay p{margin:6px;font-size:16px;color:#ddd;}
+  #overlay .play{margin-top:20px;padding:12px 34px;background:#7ec850;color:#123;border-radius:6px;font-size:20px;font-weight:bold;cursor:pointer;border:none;}
+  #help{position:absolute;left:10px;top:10px;color:rgba(255,255,255,.8);font-size:12px;z-index:5;text-shadow:1px 1px 0 #000;line-height:1.6;}
+</style>
+</head>
+<body>
+<div id="crosshair"></div>
+<div id="hotbar"></div>
+<div id="help">ZQSD/WASD : bouger &nbsp;|&nbsp; Espace : sauter<br>Souris : regarder &nbsp;|&nbsp; Clic gauche (maintenir) : casser<br>Clic droit : poser un bloc<br>1-6 ou molette : choisir l'outil/bloc</div>
+<div id="overlay">
+  <h1>MINI CRAFT</h1>
+  <p>Un monde de voxels avec arbres, pelouse, rochers et un soleil !</p>
+  <p>ZQSD / WASD pour bouger &bull; Souris pour regarder &bull; Espace pour sauter<br>
+     Clic gauche : casser (maintenir) &bull; Clic droit : poser<br>
+     Touches 1-6 ou molette : pioche, hache, pelle, terre, pierre, bois</p>
+  <button class="play" id="playBtn">▶ JOUER</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+// ============================ CONSTANTES ============================
+const CS = 16;            // taille d'un chunk (cotes X/Z)
+const WORLD = 80;         // monde 80x80 blocs
+const MAXY = 48;          // hauteur max du monde
+const NCHUNKS = WORLD / CS;
+
+// Types de blocs
+const AIR=0, GRASS=1, DIRT=2, STONE=3, LOG=4, LEAVES=5, BEDROCK=6;
+// Tuiles de l'atlas (index)
+const T_GRASS_TOP=0,T_GRASS_SIDE=1,T_DIRT=2,T_STONE=3,T_LOG_SIDE=4,T_LOG_TOP=5,T_LEAVES=6,T_BEDROCK=7;
+const NTILES = 8, TILE_PX = 16;
+
+// Dureté de minage (secondes avec la main) et outils efficaces
+const HARDNESS = { [GRASS]:.4, [DIRT]:.35, [STONE]:1.7, [LOG]:.9, [LEAVES]:.2 };
+const TOOL_BONUS = { pick:[STONE], axe:[LOG,LEAVES], shovel:[GRASS,DIRT] };
+
+// ============================ MONDE / DONNÉES ============================
+const blocks = new Map(); // "x,y,z" -> type
+const key = (x,y,z)=> x+','+y+','+z;
+function getBlock(x,y,z){
+  if(y<0) return STONE;          // sous le monde : solide
+  if(y>=MAXY) return AIR;
+  const t = blocks.get(key(x,y,z));
+  return t===undefined?AIR:t;
+}
+function setBlock(x,y,z,t){
+  if(t===AIR) blocks.delete(key(x,y,z)); else blocks.set(key(x,y,z),t);
+}
+
+// ============================ BRUIT (value noise) ============================
+function hash2(x,z,seed){
+  let h = (x*374761393 + z*668265263 + seed*1013904223)|0;
+  h = Math.imul(h ^ (h>>>13), 1274126177);
+  return ((h ^ (h>>>16)) >>> 0) / 4294967295;
+}
+function smooth(t){ return t*t*(3-2*t); }
+function noise(x,z,seed){
+  const xi=Math.floor(x), zi=Math.floor(z), xf=x-xi, zf=z-zi;
+  const u=smooth(xf), v=smooth(zf);
+  const a=hash2(xi,zi,seed), b=hash2(xi+1,zi,seed), c=hash2(xi,zi+1,seed), d=hash2(xi+1,zi+1,seed);
+  return a+(b-a)*u + (c-a)*v + (a-b-c+d)*u*v;
+}
+function heightAt(x,z){
+  const n = noise(x/26,z/26,7)*0.75 + noise(x/9,z/9,13)*0.25;
+  return Math.max(1, Math.floor(8 + n*18));
+}
+
+// ============================ GÉNÉRATION DU MONDE ============================
+function generateWorld(){
+  // Terrain
+  for(let x=0;x<WORLD;x++)for(let z=0;z<WORLD;z++){
+    const h = heightAt(x,z);
+    setBlock(x,0,z,BEDROCK);
+    for(let y=1;y<=h;y++){
+      let t;
+      if(y===h) t=GRASS;
+      else if(y>=h-3) t=DIRT;
+      else t=STONE;
+      setBlock(x,y,z,t);
+    }
+  }
+  // Arbres
+  const trees=[];
+  for(let x=4;x<WORLD-4;x+=2)for(let z=4;z<WORLD-4;z+=2){
+    if(hash2(x,z,99)>0.055) continue;
+    let ok=true;
+    for(const t of trees) if(Math.abs(t[0]-x)<5 && Math.abs(t[1]-z)<5){ok=false;break;}
+    if(!ok) continue;
+    const h=heightAt(x,z);
+    if(getBlock(x,h,z)!==GRASS) continue;
+    trees.push([x,z]);
+    const th = 4 + Math.floor(hash2(x,z,5)*3); // hauteur du tronc 4-6
+    for(let y=h+1;y<=h+th;y++) setBlock(x,y,z,LOG);
+    // feuillage : deux couches larges + une croix au sommet
+    const top=h+th;
+    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
+      if(Math.abs(dx)===2&&Math.abs(dz)===2) continue;
+      if(getBlock(x+dx,top-1,z+dz)===AIR) setBlock(x+dx,top-1,z+dz,LEAVES);
+      if(getBlock(x+dx,top,z+dz)===AIR) setBlock(x+dx,top,z+dz,LEAVES);
+    }
+    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+      if(Math.abs(dx)+Math.abs(dz)>1 && getBlock(x+dx,top+1,z+dz)===AIR) setBlock(x+dx,top+1,z+dz,LEAVES);
+    }
+    if(getBlock(x,top+2,z)===AIR) setBlock(x,top+2,z,LEAVES);
+  }
+  // Rochers (bloc rocheux en surface)
+  for(let i=0;i<45;i++){
+    const x=3+Math.floor(hash2(i,17,31)*(WORLD-6));
+    const z=3+Math.floor(hash2(i,29,37)*(WORLD-6));
+    const h=heightAt(x,z);
+    const r=1+Math.floor(hash2(i,41,53)*2);
+    for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++)for(let dy=0;dy<=r;dy++){
+      if(dx*dx+dz*dz+dy*dy > r*r + hash2(i,dx*7+dz,61)) continue;
+      const bx=x+dx,bz=z+dz,by=h+dy-1;
+      if(bx<0||bz<0||bx>=WORLD||bz>=WORLD) continue;
+      if(getBlock(bx,by,bz)===AIR) setBlock(bx,by,bz,STONE);
+    }
+  }
+}
+
+// ============================ TEXTURES (atlas procédural) ============================
+function makeAtlas(){
+  const cv=document.createElement('canvas');
+  cv.width=NTILES*TILE_PX; cv.height=TILE_PX;
+  const g=cv.getContext('2d');
+  function tile(i,fn){ for(let px=0;px<TILE_PX;px++)for(let py=0;py<TILE_PX;py++){ g.fillStyle=fn(px,py); g.fillRect(i*TILE_PX+px,py,1,1);} }
+  const rnd=(a,b)=>Math.floor(a+hash2(a*31+b*7,b,a)* (b-a));
+  // herbe dessus
+  tile(T_GRASS_TOP,(x,y)=>{const v=rnd(0,4);return ['#5fae3c','#69bb45','#57a538','#74c24d','#61b040'][v];});
+  // herbe côté (terre + bande verte)
+  tile(T_GRASS_SIDE,(x,y)=>{ if(y<2+rnd(0,2)) return ['#5fae3c','#69bb45','#57a538'][rnd(0,3)]; const v=rnd(0,4);return ['#8a5d34','#7c5230','#95663b','#81552f','#8f6137'][v];});
+  // terre
+  tile(T_DIRT,(x,y)=>{const v=rnd(0,4);return ['#8a5d34','#7c5230','#95663b','#81552f','#8f6137'][v];});
+  // pierre
+  tile(T_STONE,(x,y)=>{const v=rnd(0,4);return ['#8e8e8e','#828282','#9a9a9a','#878787','#919191'][v];});
+  // bois côté (stries verticales)
+  tile(T_LOG_SIDE,(x,y)=>{const s=(x%4<2)?['#6b4a26','#5f4120','#75512b'][rnd(0,3)]:['#4e3418','#57391c'][rnd(0,2)];return s;});
+  // bois dessus (cernes)
+  tile(T_LOG_TOP,(x,y)=>{const d=Math.max(Math.abs(x-7.5),Math.abs(y-7.5));return d>6?'#4e3418':(d%2<1?'#a07c4a':'#8f6b3c');});
+  // feuilles
+  tile(T_LEAVES,(x,y)=>{const v=rnd(0,4);return ['#2f6b1e','#357524','#296019','#3d8229','#317020'][v];});
+  // bedrock
+  tile(T_BEDROCK,(x,y)=>{const v=rnd(0,4);return ['#3a3a3a','#2e2e2e','#454545','#333333','#404040'][v];});
+  const tex=new THREE.CanvasTexture(cv);
+  tex.magFilter=THREE.NearestFilter; tex.minFilter=THREE.NearestFilter;
+  return {cv,tex};
+}
+
+// ============================ MAILLAGE DES CHUNKS ============================
+const FACES=[
+  {dir:[-1,0,0],shade:.75,corners:[{p:[0,1,0],uv:[0,1]},{p:[0,0,0],uv:[0,0]},{p:[0,1,1],uv:[1,1]},{p:[0,0,1],uv:[1,0]}]},
+  {dir:[ 1,0,0],shade:.75,corners:[{p:[1,1,1],uv:[0,1]},{p:[1,0,1],uv:[0,0]},{p:[1,1,0],uv:[1,1]},{p:[1,0,0],uv:[1,0]}]},
+  {dir:[0,-1,0],shade:.5 ,corners:[{p:[1,0,1],uv:[1,0]},{p:[0,0,1],uv:[0,0]},{p:[1,0,0],uv:[1,1]},{p:[0,0,0],uv:[0,1]}]},
+  {dir:[0, 1,0],shade:1.0,corners:[{p:[0,1,1],uv:[1,1]},{p:[1,1,1],uv:[0,1]},{p:[0,1,0],uv:[1,0]},{p:[1,1,0],uv:[0,0]}]},
+  {dir:[0,0,-1],shade:.65,corners:[{p:[1,0,0],uv:[0,0]},{p:[0,0,0],uv:[1,0]},{p:[1,1,0],uv:[0,1]},{p:[0,1,0],uv:[1,1]}]},
+  {dir:[0,0, 1],shade:.65,corners:[{p:[0,0,1],uv:[0,0]},{p:[1,0,1],uv:[1,0]},{p:[0,1,1],uv:[0,1]},{p:[1,1,1],uv:[1,1]}]},
+];
+function tileFor(type,f){
+  if(type===GRASS) return f===3?T_GRASS_TOP:(f===2?T_DIRT:T_GRASS_SIDE);
+  if(type===LOG)   return (f===2||f===3)?T_LOG_TOP:T_LOG_SIDE;
+  if(type===DIRT)  return T_DIRT;
+  if(type===STONE) return T_STONE;
+  if(type===LEAVES)return T_LEAVES;
+  return T_BEDROCK;
+}
+const atlas=makeAtlas();
+const chunkMeshes={};
+let scene, worldGroup;
+
+function buildChunk(cx,cz){
+  const pos=[],uv=[],col=[],idx=[]; let vi=0;
+  for(let x=cx*CS;x<cx*CS+CS;x++)for(let z=cz*CS;z<cz*CS+CS;z++){
+    for(let y=0;y<MAXY;y++){
+      const t=getBlock(x,y,z); if(t===AIR) continue;
+      for(let f=0;f<6;f++){
+        const face=FACES[f];
+        const nb=getBlock(x+face.dir[0],y+face.dir[1],z+face.dir[2]);
+        if(nb!==AIR && !(nb===LEAVES&&t===LEAVES)) continue; // culling (feuillage transparent entre feuilles)
+        const tile=tileFor(t,f);
+        for(const c of face.corners){
+          pos.push(x+c.p[0],y+c.p[1],z+c.p[2]);
+          uv.push((tile+0.03+c.uv[0]*0.94)/NTILES, 0.03+c.uv[1]*0.94);
+          col.push(face.shade,face.shade,face.shade);
+        }
+        idx.push(vi,vi+1,vi+2, vi+2,vi+1,vi+3); vi+=4;
+      }
+    }
+  }
+  const k=cx+','+cz;
+  if(chunkMeshes[k]){ worldGroup.remove(chunkMeshes[k]); chunkMeshes[k].geometry.dispose(); delete chunkMeshes[k]; }
+  if(pos.length===0) return;
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  geo.setIndex(idx);
+  const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:atlas.tex,vertexColors:true}));
+  worldGroup.add(mesh); chunkMeshes[k]=mesh;
+}
+function rebuildAround(x,z){
+  const cx=Math.floor(x/CS), cz=Math.floor(z/CS);
+  buildChunk(cx,cz);
+  if(x%CS===0&&cx>0) buildChunk(cx-1,cz);
+  if(x%CS===CS-1&&cx<NCHUNKS-1) buildChunk(cx+1,cz);
+  if(z%CS===0&&cz>0) buildChunk(cx,cz-1);
+  if(z%CS===CS-1&&cz<NCHUNKS-1) buildChunk(cx,cz+1);
+}
+
+// ============================ SCÈNE / CIEL / SOLEIL ============================
+let camera, renderer, sunMesh, clouds=[];
+const SUN_DIR=new THREE.Vector3(0.45,0.62,0.3).normalize();
+function initScene(){
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x87ceeb);
+  scene.fog=new THREE.Fog(0x87ceeb,90,190);
+  camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.1,600);
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  document.body.appendChild(renderer.domElement);
+
+  worldGroup=new THREE.Group(); scene.add(worldGroup);
+
+  // Soleil : sphère émissive + halo
+  sunMesh=new THREE.Mesh(new THREE.SphereGeometry(16,20,20),new THREE.MeshBasicMaterial({color:0xfff3a0,fog:false}));
+  const halo=new THREE.Mesh(new THREE.SphereGeometry(24,20,20),new THREE.MeshBasicMaterial({color:0xffe97a,transparent:true,opacity:.35,fog:false}));
+  sunMesh.add(halo); scene.add(sunMesh);
+
+  // Nuages
+  const cloudMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85});
+  for(let i=0;i<14;i++){
+    const w=8+hash2(i,3,7)*16, d=6+hash2(i,5,9)*10;
+    const c=new THREE.Mesh(new THREE.BoxGeometry(w,1.6,d),cloudMat);
+    c.position.set(hash2(i,11,13)*WORLD*2-WORLD/2, 46+hash2(i,17,19)*8, hash2(i,23,29)*WORLD*2-WORLD/2);
+    scene.add(c); clouds.push(c);
+  }
+  window.addEventListener('resize',()=>{
+    camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);
+  });
+}
+
+// ============================ JOUEUR / PHYSIQUE ============================
+const player={ pos:new THREE.Vector3(), vel:new THREE.Vector3(), yaw:0, pitch:0, onGround:false };
+const PW=0.3, PH=1.8, EYE=1.62;
+function solidAt(x,y,z){ return getBlock(Math.floor(x),Math.floor(y),Math.floor(z))!==AIR; }
+
+function moveAxis(axis,delta){
+  player.pos[axis]+=delta;
+  const p=player.pos;
+  const minX=Math.floor(p.x-PW),maxX=Math.floor(p.x+PW);
+  const minY=Math.floor(p.y),   maxY=Math.floor(p.y+PH-0.001);
+  const minZ=Math.floor(p.z-PW),maxZ=Math.floor(p.z+PW);
+  for(let bx=minX;bx<=maxX;bx++)for(let by=minY;by<=maxY;by++)for(let bz=minZ;bz<=maxZ;bz++){
+    if(getBlock(bx,by,bz)===AIR) continue;
+    if(axis==='y'){
+      if(delta<0){ p.y=by+1+0.0001; player.onGround=true; }
+      else { p.y=by-PH-0.0001; }
+      player.vel.y=0; return;
+    }
+    if(axis==='x'){ p.x = delta>0 ? bx-PW-0.0001 : bx+1+PW+0.0001; player.vel.x=0; return; }
+    if(axis==='z'){ p.z = delta>0 ? bz-PW-0.0001 : bz+1+PW+0.0001; player.vel.z=0; return; }
+  }
+}
+
+function spawnPlayer(){
+  const sx=Math.floor(WORLD/2), sz=Math.floor(WORLD/2);
+  let h=heightAt(sx,sz);
+  while(getBlock(sx,h+1,sz)!==AIR) h++;
+  player.pos.set(sx+0.5,h+1.01,sz+0.5);
+  player.vel.set(0,0,0);
+}
+
+// ============================ RAYCAST VOXEL (DDA) ============================
+function raycast(origin,dir,maxDist){
+  let x=Math.floor(origin.x),y=Math.floor(origin.y),z=Math.floor(origin.z);
+  const stepX=dir.x>0?1:(dir.x<0?-1:0), stepY=dir.y>0?1:(dir.y<0?-1:0), stepZ=dir.z>0?1:(dir.z<0?-1:0);
+  const tdx=dir.x!==0?Math.abs(1/dir.x):Infinity, tdy=dir.y!==0?Math.abs(1/dir.y):Infinity, tdz=dir.z!==0?Math.abs(1/dir.z):Infinity;
+  let tx=dir.x!==0?((stepX>0?(x+1-origin.x):(origin.x-x))*tdx):0;
+  let ty=dir.y!==0?((stepY>0?(y+1-origin.y):(origin.y-y))*tdy):0;
+  let tz=dir.z!==0?((stepZ>0?(z+1-origin.z):(origin.z-z))*tdz):0;
+  let nx=0,ny=0,nz=0,dist=0;
+  while(dist<=maxDist){
+    if(getBlock(x,y,z)!==AIR && y>=0) return {x,y,z,nx,ny,nz};
+    if(tx<ty&&tx<tz){ x+=stepX; dist=tx; tx+=tdx; nx=-stepX; ny=0; nz=0; }
+    else if(ty<tz){ y+=stepY; dist=ty; ty+=tdy; nx=0; ny=-stepY; nz=0; }
+    else { z+=stepZ; dist=tz; tz+=tdz; nx=0; ny=0; nz=-stepZ; }
+  }
+  return null;
+}
+
+// ============================ INVENTAIRE / HOTBAR ============================
+const SLOTS=[
+  {kind:'tool',tool:'pick',name:'Pioche'},
+  {kind:'tool',tool:'axe',name:'Hache'},
+  {kind:'tool',tool:'shovel',name:'Pelle'},
+  {kind:'block',type:DIRT,name:'Terre'},
+  {kind:'block',type:STONE,name:'Pierre'},
+  {kind:'block',type:LOG,name:'Bois'},
+];
+const inv={[DIRT]:0,[STONE]:0,[LOG]:0};
+let sel=0;
+
+function drawIcon(cv,slot){
+  const g=cv.getContext('2d'); g.imageSmoothingEnabled=false;
+  if(slot.kind==='block'){
+    const tile=tileFor(slot.type,3);
+    g.drawImage(atlas.cv,tile*TILE_PX,0,TILE_PX,TILE_PX,4,4,24,24);
+    return;
+  }
+  // outils : manche + tête
+  g.strokeStyle='#8b5a2b'; g.lineWidth=4; g.lineCap='round';
+  g.beginPath(); g.moveTo(9,27); g.lineTo(19,13); g.stroke();
+  g.strokeStyle='#c0c6cc'; g.fillStyle='#c0c6cc'; g.lineWidth=4;
+  if(slot.tool==='pick'){ // pioche : croissant gris en haut
+    g.beginPath(); g.moveTo(12,7); g.quadraticCurveTo(22,3,28,12); g.stroke();
+  } else if(slot.tool==='axe'){ // hache : lame trapézoïdale
+    g.beginPath(); g.moveTo(16,4); g.lineTo(27,7); g.lineTo(25,15); g.lineTo(15,11); g.closePath(); g.fill();
+  } else { // pelle : bêche ovale
+    g.beginPath(); g.ellipse(23,9,5,6,-0.7,0,Math.PI*2); g.fill();
+  }
+}
+function buildHotbar(){
+  const hb=document.getElementById('hotbar');
+  SLOTS.forEach((s,i)=>{
+    const d=document.createElement('div'); d.className='slot'+(i===sel?' sel':''); d.id='slot'+i;
+    const cv=document.createElement('canvas'); cv.width=32; cv.height=32; drawIcon(cv,s);
+    d.appendChild(cv);
+    if(s.kind==='block'){ const c=document.createElement('span'); c.className='count'; c.id='cnt'+i; d.appendChild(c); }
+    const k=document.createElement('span'); k.className='key'; k.textContent=(i+1); d.appendChild(k);
+    hb.appendChild(d);
+  });
+  updateHotbar();
+}
+function updateHotbar(){
+  SLOTS.forEach((s,i)=>{
+    document.getElementById('slot'+i).className='slot'+(i===sel?' sel':'');
+    if(s.kind==='block') document.getElementById('cnt'+i).textContent=inv[s.type];
+  });
+}
+
+// ============================ MINAGE / POSE ============================
+let miningTarget=null, mineProgress=0;
+let highlightBox, crackBox;
+function initHelpers(){
+  const edges=new THREE.EdgesGeometry(new THREE.BoxGeometry(1.002,1.002,1.002));
+  highlightBox=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color:0x000000}));
+  highlightBox.visible=false; scene.add(highlightBox);
+  crackBox=new THREE.Mesh(new THREE.BoxGeometry(1.01,1.01,1.01),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0}));
+  crackBox.visible=false; scene.add(crackBox);
+}
+function currentTool(){ const s=SLOTS[sel]; return s.kind==='tool'?s.tool:null; }
+function mineTime(type){
+  if(type===BEDROCK) return Infinity;
+  let t=HARDNESS[type]||1;
+  const tool=currentTool();
+  if(tool && TOOL_BONUS[tool].includes(type)) t*=0.35;
+  return t;
+}
+function breakBlock(x,y,z){
+  const t=getBlock(x,y,z);
+  if(t===AIR||t===BEDROCK) return;
+  setBlock(x,y,z,AIR);
+  rebuildAround(x,z);
+  if(t===GRASS) inv[DIRT]++;
+  else if(t===STONE) inv[STONE]++;
+  else if(t===LOG) inv[LOG]++;
+  updateHotbar();
+}
+function placeBlock(hit){
+  const s=SLOTS[sel];
+  if(s.kind!=='block') return;
+  if(inv[s.type]<=0) return;
+  const x=hit.x+hit.nx, y=hit.y+hit.ny, z=hit.z+hit.nz;
+  if(y<1||y>=MAXY-1) return;
+  if(getBlock(x,y,z)!==AIR) return;
+  // ne pas poser dans le joueur
+  const p=player.pos;
+  if(x+1>p.x-PW&&x<p.x+PW && z+1>p.z-PW&&z<p.z+PW && y+1>p.y&&y<p.y+PH) return;
+  setBlock(x,y,z,s.type);
+  rebuildAround(x,z);
+  inv[s.type]--; updateHotbar();
+}
+
+// ============================ ENTRÉES ============================
+const keys={};
+let locked=false, mouseDownL=false, placeCooldown=0;
+function initInput(){
+  const overlay=document.getElementById('overlay');
+  document.addEventListener('keydown',e=>{
+    keys[e.code]=true;
+    if(e.code.startsWith('Digit')){ const n=+e.code.slice(5); if(n>=1&&n<=SLOTS.length){sel=n-1;updateHotbar();} }
+  });
+  document.addEventListener('keyup',e=>keys[e.code]=false);
+  overlay.addEventListener('click',()=>renderer.domElement.requestPointerLock());
+  document.getElementById('playBtn').addEventListener('click',e=>{e.stopPropagation();renderer.domElement.requestPointerLock();});
+  document.addEventListener('pointerlockchange',()=>{
+    locked=document.pointerLockElement===renderer.domElement;
+    overlay.style.display=locked?'none':'flex';
+  });
+  document.addEventListener('mousemove',e=>{
+    if(!locked) return;
+    player.yaw-=e.movementX*0.0025;
+    player.pitch-=e.movementY*0.0025;
+    const lim=Math.PI/2-0.01;
+    player.pitch=Math.max(-lim,Math.min(lim,player.pitch));
+  });
+  document.addEventListener('mousedown',e=>{
+    if(!locked) return;
+    if(e.button===0) mouseDownL=true;
+    if(e.button===2){ const hit=getTarget(); if(hit) placeBlock(hit); }
+  });
+  document.addEventListener('mouseup',e=>{ if(e.button===0){mouseDownL=false;mineProgress=0;} });
+  document.addEventListener('contextmenu',e=>e.preventDefault());
+  document.addEventListener('wheel',e=>{
+    if(!locked) return;
+    sel=(sel+(e.deltaY>0?1:-1)+SLOTS.length)%SLOTS.length; updateHotbar();
+  },{passive:true});
+}
+function getTarget(){
+  const dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(player.pitch,player.yaw,0,'YXZ'));
+  const eye=new THREE.Vector3(player.pos.x,player.pos.y+EYE,player.pos.z);
+  return raycast(eye,dir,5.5);
+}
+
+// ============================ BOUCLE DE JEU ============================
+const GRAV=30, JUMP=8.8, SPEED=4.3;
+let lastT=performance.now();
+function update(dt){
+  // déplacement horizontal relatif au yaw
+  let fx=0,fz=0;
+  if(locked){
+    if(keys['KeyW']||keys['ArrowUp'])fz+=1;
+    if(keys['KeyS']||keys['ArrowDown'])fz-=1;
+    if(keys['KeyA']||keys['ArrowLeft'])fx-=1;
+    if(keys['KeyD']||keys['ArrowRight'])fx+=1;
+  }
+  const len=Math.hypot(fx,fz)||1; fx/=len; fz/=len;
+  const sin=Math.sin(player.yaw), cos=Math.cos(player.yaw);
+  player.vel.x=(fz*-sin+fx*cos)*SPEED;
+  player.vel.z=(fz*-cos-fx*sin)*SPEED;
+  player.vel.y-=GRAV*dt;
+  if(locked&&player.onGround&&(keys['Space'])) { player.vel.y=JUMP; player.onGround=false; }
+
+  player.onGround=false;
+  moveAxis('y',player.vel.y*dt);
+  moveAxis('x',player.vel.x*dt);
+  moveAxis('z',player.vel.z*dt);
+
+  // respawn si chute dans le vide
+  if(player.pos.y<-20) spawnPlayer();
+
+  // caméra
+  camera.position.set(player.pos.x,player.pos.y+EYE,player.pos.z);
+  camera.rotation.set(0,0,0,'YXZ');
+  camera.rotateY(player.yaw); camera.rotateX(player.pitch);
+
+  // cible de minage
+  const hit=getTarget();
+  if(hit){
+    highlightBox.visible=true;
+    highlightBox.position.set(hit.x+0.5,hit.y+0.5,hit.z+0.5);
+    if(mouseDownL&&locked){
+      if(!miningTarget||miningTarget.x!==hit.x||miningTarget.y!==hit.y||miningTarget.z!==hit.z){
+        miningTarget=hit; mineProgress=0;
+      }
+      const t=mineTime(getBlock(hit.x,hit.y,hit.z));
+      if(isFinite(t)){
+        mineProgress+=dt/t;
+        crackBox.visible=true;
+        crackBox.position.copy(highlightBox.position);
+        crackBox.material.opacity=Math.min(0.75,mineProgress*0.75);
+        if(mineProgress>=1){ breakBlock(hit.x,hit.y,hit.z); miningTarget=null; mineProgress=0; crackBox.visible=false; }
+      }
+    } else { crackBox.visible=false; mineProgress=0; }
+  } else { highlightBox.visible=false; crackBox.visible=false; miningTarget=null; }
+
+  // soleil suit la caméra (à l'infini)
+  sunMesh.position.copy(camera.position).addScaledVector(SUN_DIR,380);
+  // nuages dérivent
+  for(const c of clouds){ c.position.x+=dt*1.2; if(c.position.x>WORLD*1.5+40)c.position.x=-WORLD*1.5-40; }
+}
+
+function loop(){
+  requestAnimationFrame(loop);
+  const now=performance.now();
+  let dt=(now-lastT)/1000; lastT=now;
+  if(dt>0.1)dt=0.1;
+  update(dt);
+  renderer.render(scene,camera);
+}
+
+// ============================ INIT ============================
+generateWorld();
+initScene();
+for(let cx=0;cx<NCHUNKS;cx++)for(let cz=0;cz<NCHUNKS;cz++) buildChunk(cx,cz);
+spawnPlayer();
+initHelpers();
+buildHotbar();
+initInput();
+loop();
+
+// exposé pour debug/tests
+window.game={player,blocks,getBlock,setBlock,rebuildAround,SLOTS,inv};
+</script>
+</body>
+</html>

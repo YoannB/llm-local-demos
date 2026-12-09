@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Minecraft JS</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { overflow: hidden; font-family: 'Courier New', monospace; }
+        canvas { display: block; }
+        
+        #crosshair {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 24px;
+            text-shadow: 0 0 3px black;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        #hotbar {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 2px;
+            background: rgba(0,0,0,0.6);
+            padding: 4px;
+            border: 2px solid #555;
+            z-index: 100;
+        }
+        
+        .hotbar-slot {
+            width: 50px; height: 50px;
+            border: 2px solid #888;
+            background: rgba(60,60,60,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: white;
+            text-align: center;
+            position: relative;
+        }
+        
+        .hotbar-slot.selected {
+            border-color: white;
+            background: rgba(100,100,100,0.9);
+            box-shadow: 0 0 8px rgba(255,255,255,0.5);
+        }
+        
+        .hotbar-slot .block-preview {
+            width: 32px; height: 32px;
+            position: absolute;
+            top: 4px;
+        }
+        
+        .hotbar-slot .key-hint {
+            position: absolute;
+            top: 2px; left: 3px;
+            font-size: 9px;
+            color: #ccc;
+        }
+        
+        #info {
+            position: fixed;
+            top: 10px; left: 10px;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+            font-size: 13px;
+            z-index: 100;
+            background: rgba(0,0,0,0.5);
+            padding: 8px 12px;
+            border-radius: 4px;
+        }
+        
+        #start-screen {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            color: white;
+        }
+        
+        #start-screen h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 0 #3a3a3a;
+        }
+        
+        #start-screen .controls {
+            background: rgba(50,50,50,0.8);
+            padding: 20px 30px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            line-height: 2;
+        }
+        
+        #start-screen button {
+            padding: 15px 40px;
+            font-size: 20px;
+            font-family: inherit;
+            background: #4a4;
+            color: white;
+            border: 3px solid #3a3;
+            cursor: pointer;
+        }
+        
+        #start-screen button:hover {
+            background: #5b5;
+        }
+    </style>
+</head>
+<body>
+    <div id="crosshair">+</div>
+    
+    <div id="hotbar"></div>
+    
+    <div id="info">
+        <b>Minecraft JS</b><br>
+        <span id="fps">FPS: 60</span> | 
+        <span id="pos">Pos: 0, 0, 0</span><br>
+        <span id="block-target">Bloc: -</span>
+    </div>
+    
+    <div id="start-screen">
+        <h1>⛏️ Minecraft JS</h1>
+        <div class="controls">
+            <b>Contrôles:</b><br>
+            🖱️ Souris - Regarder<br>
+            W A S D - Se déplacer<br>
+            Espace - Sauter<br>
+            🖱️ Clic gauche - Casser un bloc<br>
+            🖱️ Clic droit - Poser un bloc<br>
+            1-7 - Choisir un bloc<br>
+            Molette - Changer de bloc<br>
+        </div>
+        <button onclick="startGame()">JOUER</button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+    // ==================== CONFIGURATION ====================
+    const WORLD_SIZE = 64;
+    const CHUNK_SIZE = 16;
+    const PLAYER_HEIGHT = 1.7;
+    const PLAYER_RADIUS = 0.3;
+    const GRAVITY = -25;
+    const JUMP_SPEED = 9;
+    const WALK_SPEED = 5;
+    const SPRINT_SPEED = 8;
+    const FLY_SPEED = 10;
+    
+    // ==================== BLOCK DEFINITIONS ====================
+    const BLOCKS = {
+        grass:     { color: 0x4CAF50, side: 0x795548, name: 'Herbe',     breakable: true },
+        dirt:      { color: 0x795548, side: 0x795548, name: 'Terre',     breakable: true },
+        stone:     { color: 0x808080, side: 0x707070, name: 'Pierre',    breakable: true },
+        cobblestone:{ color: 0x696969, side: 0x595959, name: 'Briques',  breakable: true },
+        wood:      { color: 0x5D4037, side: 0x4E342E, name: 'Bois',      breakable: true },
+        leaves:    { color: 0x2E7D32, side: 0x1B5E20, name: 'Feuilles',  breakable: true },
+        planks:    { color: 0xBCA052, side: 0xA0853E, name: 'Planches',  breakable: true },
+        sand:      { color: 0xF4D03F, side: 0xD4AC0D, name: 'Sable',     breakable: true },
+        brick:     { color: 0xC0392B, side: 0x922B21, name: 'Briques',   breakable: true },
+        glass:     { color: 0xAED6F1, side: 0xAED6F1, name: 'Verre',     breakable: true },
+        bedrock:   { color: 0x333333, side: 0x222222, name: 'Roche mère',breakable: false },
+    };
+    
+    const HOTBAR_BLOCKS = ['grass', 'dirt', 'stone', 'wood', 'planks', 'cobblestone', 'brick'];
+    const HOTBAR_LABELS = ['Herbe','Terre','Pierre','Bois','Planche','Brique','Brique2'];
+    
+    // ==================== WORLD DATA ====================
+    const worldData = new Map();
+    
+    function blockKey(x, y, z) { return x + ',' + y + ',' + z; }
+    function getBlock(x, y, z) { return worldData.get(blockKey(x, y, z)) || null; }
+    function setBlock(x, y, z, type) { 
+        if (type === null) worldData.delete(blockKey(x, y, z));
+        else worldData.set(blockKey(x, y, z), type);
+    }
+    
+    // ==================== WORLD GENERATION ====================
+    function heightAt(x, z) {
+        return Math.floor(
+            5 +
+            3 * Math.sin(x * 0.08) * Math.cos(z * 0.06) +
+            2 * Math.sin(x * 0.03 + z * 0.05) +
+            1.5 * Math.cos(x * 0.12 + 1) * Math.sin(z * 0.09)
+        );
+    }
+    
+    function generateWorld() {
+        // Terrain
+        for (let x = 0; x < WORLD_SIZE; x++) {
+            for (let z = 0; z < WORLD_SIZE; z++) {
+                const h = Math.max(1, heightAt(x, z));
+                for (let y = 0; y <= h; y++) {
+                    if (y === 0) setBlock(x, y, z, 'bedrock');
+                    else if (y < h - 2) setBlock(x, y, z, 'stone');
+                    else if (y < h) setBlock(x, y, z, 'dirt');
+                    else setBlock(x, y, z, 'grass');
+                }
+            }
+        }
+        
+        // Trees
+        let treeCount = 0;
+        for (let i = 0; i < 50; i++) {
+            const tx = 3 + Math.floor(Math.random() * (WORLD_SIZE - 6));
+            const tz = 3 + Math.floor(Math.random() * (WORLD_SIZE - 6));
+            const h = Math.max(1, heightAt(tx, tz));
+            
+            if (getBlock(tx, h, tz) !== 'grass') continue;
+            
+            const trunkH = 4 + Math.floor(Math.random() * 3);
+            for (let y = h + 1; y <= h + trunkH; y++) {
+                setBlock(tx, y, tz, 'wood');
+            }
+            
+            // Canopy
+            const cy = h + trunkH;
+            for (let dx = -2; dx <= 2; dx++) {
+                for (let dz = -2; dz <= 2; dz++) {
+                    for (let dy = -1; dy <= 2; dy++) {
+                        const dist = Math.sqrt(dx*dx + dz*dz + dy*dy*1.5);
+                        if (dist <= 2.8 && dx*dx + dz*dz <= 5) {
+                            if (!getBlock(tx+dx, cy+dy, tz+dz)) {
+                                setBlock(tx+dx, cy+dy, tz+dz, 'leaves');
+                            }
+                        }
+                    }
+                }
+            }
+            if (!getBlock(tx, cy + 3, tz)) setBlock(tx, cy + 3, tz, 'leaves');
+            treeCount++;
+        }
+        
+        // Rocks
+        let rockCount = 0;
+        for (let i = 0; i < 40; i++) {
+            const rx = Math.floor(Math.random() * WORLD_SIZE);
+            const rz = Math.floor(Math.random() * WORLD_SIZE);
+            const h = Math.max(1, heightAt(rx, rz));
+            
+            if (getBlock(rx, h, rz) !== 'grass') continue;
+            setBlock(rx, h + 1, rz, 'cobblestone');
+            rockCount++;
+            
+            if (Math.random() > 0.5) {
+                setBlock(rx, h + 2, rz, 'cobblestone');
+                if (Math.random() > 0.5) setBlock(rx, h + 3, rz, 'stone');
+            }
+        }
+        
+        // Sand patches
+        for (let i = 0; i < 15; i++) {
+            const sx = Math.floor(Math.random() * WORLD_SIZE);
+            const sz = Math.floor(Math.random() * WORLD_SIZE);
+            const h = Math.max(1, heightAt(sx, sz));
+            const radius = 2 + Math.floor(Math.random() * 3);
+            
+            for (let dx = -radius; dx <= radius; dx++) {
+                for (let dz = -radius; dz <= radius; dz++) {
+                    if (dx*dx + dz*dz <= radius*radius) {
+                        const bx = sx + dx, bz = sz + dz;
+                        if (bx >= 0 && bx < WORLD_SIZE && bz >= 0 && bz < WORLD_SIZE) {
+                            if (getBlock(bx, h, bz) === 'grass') {
+                                setBlock(bx, h, bz, 'sand');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        return { trees: treeCount, rocks: rockCount, totalBlocks: worldData.size };
+    }
+    
+    // ==================== THREE.JS SETUP ====================
+    let scene, camera, renderer;
+    let player = { x: 32, y: 15, z: 32, vx: 0, vy: 0, vz: 0, onGround: false, flying: false };
+    let yaw = 0, pitch = 0;
+    let keys = {};
+    let selectedSlot = 0;
+    let locked = false;
+    let blockMeshes = new Map();
+    let lastTime = 0;
+    let fps = 60;
+    let fpsCount = 0;
+    let fpsTime = 0;
+    
+    function init() {
+        // Scene
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB);
+        scene.fog = new THREE.Fog(0x87CEEB, 40, 120);
+        
+        // Camera
+        camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 200);
+        
+        // Renderer
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+        
+        // Lights
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+        
+        const sunLight = new THREE.DirectionalLight(0xfff4e0, 1.0);
+        sunLight.position.set(50, 80, 30);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 0.5;
+        sunLight.shadow.camera.far = 200;
+        sunLight.shadow.camera.left = -50;
+        sunLight.shadow.camera.right = 50;
+        sunLight.shadow.camera.top = 50;
+        sunLight.shadow.camera.bottom = -50;
+        scene.add(sunLight);
+        
+        // Sun visual
+        const sunGeo = new THREE.SphereGeometry(3, 16, 16);
+        const sunMat = new THREE.MeshBasicMaterial({ color: 0xFFFF00 });
+        const sun = new THREE.Mesh(sunGeo, sunMat);
+        sun.position.set(80, 60, 40);
+        scene.add(sun);
+        
+        // Sun glow
+        const glowGeo = new THREE.SphereGeometry(5, 16, 16);
+        const glowMat = new THREE.MeshBasicMaterial({ color: 0xFFFF88, transparent: true, opacity: 0.3 });
+        const glow = new THREE.Mesh(glowGeo, glowMat);
+        glow.position.copy(sun.position);
+        scene.add(glow);
+        
+        // Generate world
+        const info = generateWorld();
+        console.log('World generated:', info);
+        
+        // Build meshes
+        buildWorldMeshes();
+        
+        // Place player on surface
+        player.x = 32;
+        player.z = 32;
+        player.y = Math.max(1, heightAt(32, 32)) + 2;
+        
+        // Setup UI
+        buildHotbar();
+        
+        // Events
+        setupControls();
+        
+        // Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    }
+    
+    // ==================== BLOCK MESHES ====================
+    const blockGeometry = new THREE.BoxGeometry(1, 1, 1);
+    
+    function createBlockMaterial(type) {
+        const def = BLOCKS[type];
+        const materials = [];
+        
+        if (type === 'grass') {
+            // Top face: green, bottom: brown, sides: gradient
+            const topMat = new THREE.MeshLambertMaterial({ color: def.color });
+            const sideMat = new THREE.MeshLambertMaterial({ color: def.side });
+            const bottomMat = new THREE.MeshLambertMaterial({ color: 0x5D4037 });
+            // BoxGeometry face order: +x, -x, +y, -y, +z, -z
+            materials.push(sideMat, sideMat, topMat, bottomMat, sideMat, sideMat);
+        } else {
+            const mat = new THREE.MeshLambertMaterial({ color: def.color });
+            materials.push(mat, mat, mat, mat, mat, mat);
+        }
+        
+        return materials;
+    }
+    
+    function buildWorldMeshes() {
+        // Clear existing
+        for (const [key, mesh] of blockMeshes) {
+            scene.remove(mesh);
+            mesh.material.forEach(m => m.dispose());
+        }
+        blockMeshes.clear();
+        
+        // Only render exposed blocks (performance optimization)
+        for (const [key, type] of worldData) {
+            const [x, y, z] = key.split(',').map(Number);
+            
+            // Check if block is exposed (has at least one empty neighbor)
+            const exposed = 
+                !getBlock(x+1, y, z) ||
+                !getBlock(x-1, y, z) ||
+                !getBlock(x, y+1, z) ||
+                !getBlock(x, y-1, z) ||
+                !getBlock(x, y, z+1) ||
+                !getBlock(x, y, z-1);
+            
+            if (!exposed) continue;
+            
+            const mesh = new THREE.Mesh(blockGeometry, createBlockMaterial(type));
+            mesh.position.set(x + 0.5, y + 0.5, z + 0.5);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+            blockMeshes.set(key, mesh);
+        }
+        
+        console.log('Visible blocks rendered:', blockMeshes.size);
+    }
+    
+    function updateBlockMesh(x, y, z) {
+        const key = blockKey(x, y, z);
+        const type = getBlock(x, y, z);
+        const existing = blockMeshes.get(key);
+        
+        if (type === null) {
+            // Remove block
+            if (existing) {
+                scene.remove(existing);
+                if (Array.isArray(existing.material)) existing.material.forEach(m => m.dispose());
+                else existing.material.dispose();
+                blockMeshes.delete(key);
+            }
+            // Check neighbors to potentially show them
+        } else {
+            // Add or replace block
+            if (existing) {
+                scene.remove(existing);
+                if (Array.isArray(existing.material)) existing.material.forEach(m => m.dispose());
+                else existing.material.dispose();
+                blockMeshes.delete(key);
+            }
+            
+            const mesh = new THREE.Mesh(blockGeometry, createBlockMaterial(type));
+            mesh.position.set(x + 0.5, y + 0.5, z + 0.5);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+            blockMeshes.set(key, mesh);
+            
+            // Hide neighbors that are now hidden
+        }
+        
+        // Update neighbors visibility
+        const neighbors = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+        for (const [dx, dy, dz] of neighbors) {
+            const nx = x+dx, ny = y+dy, nz = z+dz;
+            const nKey = blockKey(nx, ny, nz);
+            const nType = getBlock(nx, ny, nz);
+            const nMesh = blockMeshes.get(nKey);
+            
+            if (nType && !nMesh) {
+                // Check if now exposed
+                const exposed = 
+                    !getBlock(nx+1, ny, nz) || !getBlock(nx-1, ny, nz) ||
+                    !getBlock(nx, ny+1, nz) || !getBlock(nx, ny-1, nz) ||
+                    !getBlock(nx, ny, nz+1) || !getBlock(nx, ny, nz-1);
+                if (exposed) {
+                    const mesh = new THREE.Mesh(blockGeometry, createBlockMaterial(nType));
+                    mesh.position.set(nx + 0.5, ny + 0.5, nz + 0.5);
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    scene.add(mesh);
+                    blockMeshes.set(nKey, mesh);
+                }
+            } else if (nType && nMesh) {
+                // Check if now hidden
+                const exposed = 
+                    !getBlock(nx+1, ny, nz) || !getBlock(nx-1, ny, nz) ||
+                    !getBlock(nx, ny+1, nz) || !getBlock(nx, ny-1, nz) ||
+                    !getBlock(nx, ny, nz+1) || !getBlock(nx, ny, nz-1);
+                if (!exposed) {
+                    scene.remove(nMesh);
+                    if (Array.isArray(nMesh.material)) nMesh.material.forEach(m => m.dispose());
+                    else nMesh.material.dispose();
+                    blockMeshes.delete(nKey);
+                }
+            }
+        }
+    }
+    
+    // ==================== RAYCASTING (DDA) ====================
+    function raycastVoxel(origin, direction, maxDist) {
+        let x = Math.floor(origin.x);
+        let y = Math.floor(origin.y);
+        let z = Math.floor(origin.z);
+        
+        const stepX = direction.x > 0 ? 1 : -1;
+        const stepY = direction.y > 0 ? 1 : -1;
+        const stepZ = direction.z > 0 ? 1 : -1;
+        
+        const tDeltaX = direction.x !== 0 ? Math.abs(1 / direction.x) : Infinity;
+        const tDeltaY = direction.y !== 0 ? Math.abs(1 / direction.y) : Infinity;
+        const tDeltaZ = direction.z !== 0 ? Math.abs(1 / direction.z) : Infinity;
+        
+        let tMaxX = direction.x > 0 ? (x + 1 - origin.x) / direction.x :
+                    direction.x < 0 ? (origin.x - x) / (-direction.x) : Infinity;
+        let tMaxY = direction.y > 0 ? (y + 1 - origin.y) / direction.y :
+                    direction.y < 0 ? (origin.y - y) / (-direction.y) : Infinity;
+        let tMaxZ = direction.z > 0 ? (z + 1 - origin.z) / direction.z :
+                    direction.z < 0 ? (origin.z - z) / (-direction.z) : Infinity;
+        
+        let face = null;
+        let t = 0;
+        
+        while (t <= maxDist) {
+            const block = getBlock(x, y, z);
+            if (block && block !== 'leaves' || block === 'leaves') {
+                if (block) return { x, y, z, face, type: block };
+            }
+            
+            if (tMaxX < tMaxY) {
+                if (tMaxX < tMaxZ) {
+                    x += stepX; t = tMaxX; tMaxX += tDeltaX;
+                    face = { x: -stepX, y: 0, z: 0 };
+                } else {
+                    z += stepZ; t = tMaxZ; tMaxZ += tDeltaZ;
+                    face = { x: 0, y: 0, z: -stepZ };
+                }
+            } else {
+                if (tMaxY < tMaxZ) {
+                    y += stepY; t = tMaxY; tMaxY += tDeltaY;
+                    face = { x: 0, y: -stepY, z: 0 };
+                } else {
+                    z += stepZ; t = tMaxZ; tMaxZ += tDeltaZ;
+                    face = { x: 0, y: 0, z: -stepZ };
+                }
+            }
+        }
+        return null;
+    }
+    
+    // ==================== PHYSICS & COLLISION ====================
+    function isBlockSolid(x, y, z) {
+        return getBlock(Math.floor(x), Math.floor(y), Math.floor(z)) !== null;
+    }
+    
+    function checkCollision(px, py, pz) {
+        // Check player bounding box against blocks
+        const r = PLAYER_RADIUS;
+        const h = PLAYER_HEIGHT;
+        
+        const checkPoints = [
+            [px - r, py, pz - r], [px + r, py, pz - r],
+            [px - r, py, pz + r], [px + r, py, pz + r],
+            [px - r, py + h*0.5, pz - r], [px + r, py + h*0.5, pz - r],
+            [px - r, py + h*0.5, pz + r], [px + r, py + h*0.5, pz + r],
+            [px - r, py + h, pz - r], [px + r, py + h, pz - r],
+            [px - r, py + h, pz + r], [px + r, py + h, pz + r],
+        ];
+        
+        for (const [cx, cy, cz] of checkPoints) {
+            if (isBlockSolid(cx, cy, cz)) return true;
+        }
+        return false;
+    }
+    
+    function updatePhysics(dt) {
+        if (player.flying) {
+            // Flying mode
+            let mx = 0, my = 0, mz = 0;
+            if (keys['KeyW']) mz -= 1;
+            if (keys['KeyS']) mz += 1;
+            if (keys['KeyA']) mx -= 1;
+            if (keys['KeyD']) mx += 1;
+            if (keys['Space']) my += 1;
+            if (keys['ShiftLeft']) my -= 1;
+            
+            const len = Math.sqrt(mx*mx + my*my + mz*mz) || 1;
+            mx /= len; my /= len; mz /= len;
+            
+            const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+            const dx = (mx * cosY + mz * sinY) * FLY_SPEED * dt;
+            const dy = my * FLY_SPEED * dt;
+            const dz = (-mz * cosY + mx * sinY) * FLY_SPEED * dt;
+            
+            if (!checkCollision(player.x + dx, player.y, player.z)) player.x += dx;
+            if (!checkCollision(player.x, player.y + dy, player.z)) player.y += dy;
+            if (!checkCollision(player.x, player.y, player.z + dz)) player.z += dz;
+            
+            player.vy = 0;
+            return;
+        }
+        
+        // Gravity
+        player.vy += GRAVITY * dt;
+        
+        // Movement
+        let mx = 0, mz = 0;
+        if (keys['KeyW']) mz -= 1;
+        if (keys['KeyS']) mz += 1;
+        if (keys['KeyA']) mx -= 1;
+        if (keys['KeyD']) mx += 1;
+        
+        const len = Math.sqrt(mx*mx + mz*mz) || 1;
+        mx /= len; mz /= len;
+        
+        const speed = keys['ShiftLeft'] ? SPRINT_SPEED : WALK_SPEED;
+        const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+        const dx = (mx * cosY + mz * sinY) * speed * dt;
+        const dz = (-mz * cosY + mx * sinY) * speed * dt;
+        
+        // Jump
+        if (keys['Space'] && player.onGround) {
+            player.vy = JUMP_SPEED;
+            player.onGround = false;
+        }
+        
+        // Apply movement with collision
+        if (!checkCollision(player.x + dx, player.y, player.z)) {
+            player.x += dx;
+        }
+        if (!checkCollision(player.x, player.y, player.z + dz)) {
+            player.z += dz;
+        }
+        
+        // Vertical movement
+        const dy = player.vy * dt;
+        if (!checkCollision(player.x, player.y + dy, player.z)) {
+            player.y += dy;
+            player.onGround = false;
+        } else {
+            if (dy < 0) player.onGround = true;
+            player.vy = 0;
+        }
+        
+        // Prevent falling out of world
+        if (player.y < -10) {
+            player.y = 20;
+            player.vy = 0;
+        }
+    }
+    
+    // ==================== CONTROLS ====================
+    function setupControls() {
+        document.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            
+            // Number keys for hotbar
+            if (e.code >= 'Digit1' && e.code <= 'Digit7') {
+                selectedSlot = parseInt(e.code[5]) - 1;
+                updateHotbar();
+            }
+            
+            // Double tap F for fly
+            if (e.code === 'KeyF') {
+                player.flying = !player.flying;
+                player.vy = 0;
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+        
+        document.addEventListener('mousemove', (e) => {
+            if (!locked) return;
+            yaw -= e.movementX * 0.002;
+            pitch -= e.movementY * 0.002;
+            pitch = Math.max(-Math.PI/2 + 0.01, Math.min(Math.PI/2 - 0.01, pitch));
+        });
+        
+        document.addEventListener('mousedown', (e) => {
+            if (!locked) return;
+            
+            const dir = new THREE.Vector3();
+            camera.getWorldDirection(dir);
+            const origin = new THREE.Vector3(player.x, player.y + 1.5, player.z);
+            
+            const hit = raycastVoxel(
+                { x: origin.x, y: origin.y, z: origin.z },
+                { x: dir.x, y: dir.y, z: dir.z },
+                8
+            );
+            
+            if (hit) {
+                if (e.button === 0) {
+                    // Break block
+                    if (BLOCKS[hit.type] && BLOCKS[hit.type].breakable) {
+                        setBlock(hit.x, hit.y, hit.z, null);
+                        updateBlockMesh(hit.x, hit.y, hit.z);
+                    }
+                } else if (e.button === 2) {
+                    // Place block
+                    if (hit.face) {
+                        const px = hit.x + hit.face.x;
+                        const py = hit.y + hit.face.y;
+                        const pz = hit.z + hit.face.z;
+                        
+                        // Don't place inside player
+                        const playerInBlock = 
+                            px === Math.floor(player.x) &&
+                            (py === Math.floor(player.y) || py === Math.floor(player.y + 1)) &&
+                            pz === Math.floor(player.z);
+                        
+                        if (!playerInBlock && !getBlock(px, py, pz)) {
+                            setBlock(px, py, pz, HOTBAR_BLOCKS[selectedSlot]);
+                            updateBlockMesh(px, py, pz);
+                        }
+                    }
+                }
+            }
+        });
+        
+        document.addEventListener('contextmenu', (e) => e.preventDefault());
+        
+        document.addEventListener('wheel', (e) => {
+            if (!locked) return;
+            if (e.deltaY > 0) selectedSlot = (selectedSlot + 1) % HOTBAR_BLOCKS.length;
+            else selectedSlot = (selectedSlot - 1 + HOTBAR_BLOCKS.length) % HOTBAR_BLOCKS.length;
+            updateHotbar();
+        });
+        
+        document.addEventListener('pointerlockchange', () => {
+            locked = document.pointerLockElement === renderer.domElement;
+        });
+        
+        renderer.domElement.addEventListener('click', () => {
+            if (!locked) {
+                renderer.domElement.requestPointerLock();
+            }
+        });
+    }
+    
+    // ==================== UI ====================
+    function buildHotbar() {
+        const hotbar = document.getElementById('hotbar');
+        hotbar.innerHTML = '';
+        
+        for (let i = 0; i < HOTBAR_BLOCKS.length; i++) {
+            const slot = document.createElement('div');
+            slot.className = 'hotbar-slot' + (i === selectedSlot ? ' selected' : '');
+            const color = '#' + BLOCKS[HOTBAR_BLOCKS[i]].color.toString(16).padStart(6, '0');
+            slot.innerHTML = '<div class="block-preview" style="background:' + color + '"></div><span class="key-hint">' + (i+1) + '</span>';
+            slot.onclick = () => { selectedSlot = i; updateHotbar(); };
+            hotbar.appendChild(slot);
+        }
+    }
+    
+    function updateHotbar() {
+        const slots = document.querySelectorAll('.hotbar-slot');
+        slots.forEach((s, i) => s.className = 'hotbar-slot' + (i === selectedSlot ? ' selected' : ''));
+    }
+    
+    // ==================== GAME LOOP ====================
+    function animate(time) {
+        requestAnimationFrame(animate);
+        
+        const dt = Math.min((time - lastTime) / 1000, 0.05);
+        lastTime = time;
+        
+        // FPS counter
+        fpsCount++;
+        fpsTime += dt;
+        if (fpsTime >= 1) {
+            fps = fpsCount;
+            fpsCount = 0;
+            fpsTime = 0;
+        }
+        
+        // Update physics
+        updatePhysics(dt);
+        
+        // Update camera
+        camera.position.set(player.x, player.y + 1.5, player.z);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = yaw;
+        camera.rotation.x = pitch;
+        
+        // Update HUD
+        document.getElementById('fps').textContent = 'FPS: ' + fps;
+        document.getElementById('pos').textContent = 'Pos: ' + 
+            player.x.toFixed(1) + ', ' + player.y.toFixed(1) + ', ' + player.z.toFixed(1);
+        
+        // Update block target
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        const hit = raycastVoxel(
+            { x: player.x, y: player.y + 1.5, z: player.z },
+            { x: dir.x, y: dir.y, z: dir.z },
+            8
+        );
+        document.getElementById('block-target').textContent = hit ? 
+            'Bloc: ' + BLOCKS[hit.type].name + ' (' + hit.x + ',' + hit.y + ',' + hit.z + ')' : 'Bloc: -';
+        
+        renderer.render(scene, camera);
+    }
+    
+    // ==================== START ====================
+    function startGame() {
+        document.getElementById('start-screen').style.display = 'none';
+        init();
+        lastTime = performance.now();
+        animate(lastTime);
+        renderer.domElement.requestPointerLock();
+    }
+    
+    // Expose startGame globally
+    window.startGame = startGame;
+    </script>
+</body>
+</html>
